@@ -18,7 +18,8 @@ globalThis.PaperPlane = (() => {
     },
     '*': { 'out-task': L('这个拜托你啦|接住～'), 'in-task': L('收到！|接到啦'), 'out-reply': L('做完啦，给你|好了～'), 'in-reply': L('回来啦！|我看看～') },
   }
-  // 路线按 #stage 的 250×241 画：扔出从手边绕个小圈往右上飞走，接住从左上飘下来落到手里
+  // 路线按 #stage 的 250×241 画：扔出从手边绕个小圈往右上飞走，接住从左上飘下来落到手里。
+  // 别的桌宠默认排在主桌宠左边，所以主桌宠往左扔、从左接，旁边那只往右扔、从右接（反着的就左右翻转）
   const ROUTE = {
     out: 'M150 130 C178 152 218 138 214 100 S150 62 172 34 S236 8 272 -26',
     in: 'M-24 -24 C36 -14 92 10 80 52 S22 88 58 118 S104 138 126 130',
@@ -27,9 +28,10 @@ globalThis.PaperPlane = (() => {
   const MS = 1900, HOLD = 4500
   let held = { line: '', until: 0 }
 
-  function fly(stage, { way, kind }) {
+  function fly(stage, { way, kind }, isMain) {
     const box = document.createElement('div'), [light, dark, trail] = COLOR[kind]
     box.className = 'paper-plane'
+    if ((way === 'out') === isMain) box.style.transform = 'scaleX(-1)'
     box.innerHTML = `<svg viewBox="0 0 250 241"><mask id="planeTrail" maskUnits="userSpaceOnUse" x="-40" y="-40" width="340" height="300"><path d="${ROUTE[way]}" pathLength="1" stroke="#fff" stroke-width="8" fill="none" stroke-dasharray="1" stroke-dashoffset="1"/></mask>` +
       `<path d="${ROUTE[way]}" mask="url(#planeTrail)" stroke="${trail}" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="1 7" fill="none"/></svg>` +
       `<i style="offset-path:path('${ROUTE[way]}')"><svg viewBox="-20 -14 40 28"><g stroke="#4a2418" stroke-width="1.8" stroke-linejoin="round"><path d="M18 0 L-16 -11 L-8 1Z" fill="${light}"/><path d="M18 0 L-8 1 L-13 11Z" fill="${dark}"/></g></svg></i>`
@@ -41,8 +43,8 @@ globalThis.PaperPlane = (() => {
     box.animate({ opacity: [1, 0] }, { delay: MS - 100, duration: 500, fill: 'forwards' }).onfinish = () => box.remove()
   }
   // 飞的同时说一句；接下来几秒换动作时也先说这句，不被动作自己的台词盖掉
-  function start(stage, mail, wearing, character) {
-    fly(stage, mail)
+  function start(stage, mail, wearing, character, isMain) {
+    fly(stage, mail, isMain)
     const list = (LINES[wearing] || LINES[character] || LINES['*'])[`${mail.way}-${mail.kind}`]
     held = { line: list[Math.floor(Math.random() * list.length)], until: Date.now() + HOLD }
     return held.line

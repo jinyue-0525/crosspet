@@ -2153,7 +2153,7 @@ function playCharState(id, s) {
   lastActive = Date.now()
   if (s.mail && s.ts !== planeSeen && Date.now() / 1000 - s.ts < 10 && !tucked) {   // 派活、交活：同一条可能从两份状态文件各来一次，只演一遍
     planeSeen = s.ts
-    say(PaperPlane.start($('stage'), s.mail, char()?.skin, id), { forPose: true })
+    say(PaperPlane.start($('stage'), s.mail, char()?.skin, id, role === 'main'), { forPose: true })
   }
   if (multi) { noteVerdict(own, s, 'multi'); return }   // 正在演多会话：她的样子由各对话的状态决定（refreshMulti），这里不动
   if (Date.now() < shakingUntil && s.event !== 'Stop') { noteVerdict(own, s, 'shaking'); return }
