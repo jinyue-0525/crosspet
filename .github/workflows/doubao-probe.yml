@@ -1,0 +1,30 @@
+name: 豆包日志位置
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - shell: powershell
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          Invoke-WebRequest https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao_pc/2.41.16/Doubao_installer_2.41.16.exe -OutFile d.exe -UseBasicParsing
+          if ((Get-FileHash d.exe).Hash -ne 'A8623ADB218FEFD9E35DF49E7ACD5A2B3D55C37598B7CDA273D8F692A4878319') { throw '校验值不对' }
+          $p = Start-Process .\d.exe -ArgumentList '--command=quiet_install' -PassThru
+          $p.WaitForExit(240000) | Out-Null
+          Start-Sleep 5
+          $exe = Get-ChildItem $env:LOCALAPPDATA, $env:ProgramFiles -Recurse -Filter Doubao.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+          "EXE:"; $exe
+          if (-not (Get-Process Doubao -ErrorAction SilentlyContinue)) { Start-Process @($exe)[0] }
+          Start-Sleep 60
+          "PROC:"; Get-Process *oubao* | Select-Object ProcessName, Id, MainWindowTitle, Path | Format-List
+          "LOG:"
+          $logs = Get-ChildItem $env:LOCALAPPDATA, $env:APPDATA -Recurse -Filter 'saman*.log' -ErrorAction SilentlyContinue
+          $logs | ForEach-Object { "$($_.FullName) $($_.Length)" }
+          foreach ($l in $logs | Where-Object Name -like 'saman_frontend*') {
+            $fs = [IO.File]::Open($l.FullName, 'Open', 'Read', 'ReadWrite,Delete'); $text = (New-Object IO.StreamReader($fs)).ReadToEnd(); $fs.Close()
+            "行尾 CRLF: $($text.Contains("`r`n"))，长度 $($text.Length)"
+            [regex]::Matches($text, '"eventName":"([^"]+)"') | ForEach-Object { $_.Groups[1].Value } | Group-Object | Sort-Object Count -Descending | Select-Object -First 25 | ForEach-Object { "$($_.Count) $($_.Name)" }
+          }
