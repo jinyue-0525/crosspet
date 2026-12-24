@@ -119,6 +119,10 @@ html.tucked-art.tucked-right #body img { object-position: 100% 100%; }
 html.tucked-art #body { animation: none !important; transform: none !important; }
 #fx.hide { opacity: 0; }
 #fx svg { width: 100%; height: 100%; overflow: visible; }
+/* 派活的纸飞机（paper-plane.js） */
+.paper-plane, .paper-plane > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; }
+.paper-plane i { position: absolute; left: 0; top: 0; width: 46px; height: 32px; }
+.paper-plane i svg { display: block; width: 100%; height: 100%; }
 #poof { position: absolute; left: 50%; top: 55%; width: 0; height: 0; pointer-events: none; }
 #poof i { position: absolute; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: #fff;
   box-shadow: 0 0 0 2px rgba(74,36,24,.25); opacity: 0; }
@@ -277,6 +281,7 @@ addEventListener('error', e => {
 <script src="friendship.js"></script>
 <script src="pair-chat.js"></script>
 <script src="pet-talk.js"></script>
+<script src="paper-plane.js"></script>
 <script src="notebook-diary.js"></script>
 <script src="rewards.js"></script>
 <script src="notebook.js"></script>
@@ -1135,7 +1140,7 @@ function show(p, urgent) {
   if (p !== pose) {
     setPose(p)
     const lines = linesOf(p)
-    say(lines ? pick(lines) : '', {idle:p==='idle'})
+    say(PaperPlane.line() || (lines ? pick(lines) : ''), {idle:p==='idle'})
   }
   if (TRANSIENT[p]) revertTimer = finishPose(mods?.timing(p,TRANSIENT[p]) ?? TRANSIENT[p])
 }
@@ -2137,6 +2142,7 @@ function applyCharState(id, s) {
   mods?.activity(id,s)
   if (mods || role==='companion') globalThis.PluginPets?.changed()
 }
+let planeSeen = 0
 function playCharState(id, s) {
   const own = id                      // 事件原本属于哪家 AI：先按它记下状态，切回那家的角色时看到的才是最新的
   charState[own] = s
@@ -2145,6 +2151,10 @@ function playCharState(id, s) {
   if (egg) { noteVerdict(own, s, 'egg'); if (egg.host === own && s.pose && s.pose !== 'idle') endEgg(); return }
   if (id !== charId || !s.pose) { noteVerdict(own, s, s.pose ? 'not-current' : 'no-pose'); return }
   lastActive = Date.now()
+  if (s.mail && s.ts !== planeSeen && Date.now() / 1000 - s.ts < 10 && !tucked) {   // 派活、交活：同一条可能从两份状态文件各来一次，只演一遍
+    planeSeen = s.ts
+    say(PaperPlane.start($('stage'), s.mail, char()?.skin, id), { forPose: true })
+  }
   if (multi) { noteVerdict(own, s, 'multi'); return }   // 正在演多会话：她的样子由各对话的状态决定（refreshMulti），这里不动
   if (Date.now() < shakingUntil && s.event !== 'Stop') { noteVerdict(own, s, 'shaking'); return }
   noteVerdict(own, s, 'shown')   // 正被甩着：先只记下状态，甩停了 resumeWork 回到最新的活上（不然晕和干活来回闪）

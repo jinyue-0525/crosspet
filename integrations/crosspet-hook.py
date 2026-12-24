@@ -1015,8 +1015,29 @@ def set_turn_tools(n: int) -> None:
     tmp.replace(turn_file)
 
 
+def pai_mail():
+    """Claude 和 Codex 用 pai 互相派活：派出、接到、交活、收到结果这四个时刻，桌宠放纸飞机（app/web/paper-plane.js）"""
+    if name in ("PreToolUse", "BeforeTool"):
+        if re.search(r'(?:["&|;(]|\\n)\s*pai (?:codex|claude) ', tool_input):
+            return {"way": "out", "kind": "task"}
+    elif name == "UserPromptSubmit":
+        head = str(event.get("prompt") or "")[:200]
+        if re.search(r"\[派活 #\d+ 来自 \w+\]", head):
+            return {"way": "in", "kind": "task"}
+        if re.search(r"【\w+ 回复 #\d+】", head):
+            return {"way": "in", "kind": "reply"}
+    elif name == "Stop":
+        for path in (Path.home() / ".local/state/pai").glob("*.json"):
+            job = json.loads(path.read_text())
+            # pai 的钩子和这个同时跑，可能已经先送完了
+            if job.get("session") == turn_sid and (job["status"] == "working" or time.time() - job.get("done", 0) < 5):
+                return {"way": "out", "kind": "reply"}
+    return None
+
+
 state_dir.mkdir(parents=True, exist_ok=True)
 
+mail = pai_mail()
 pose = None
 if arg_event and name == "PostToolUse":
     # Antigravity：不挂 PreToolUse（它要求钩子回答「放行 / 拦截」，会干扰正常的权限确认），
@@ -1050,7 +1071,7 @@ elif name in ("UserPromptSubmit", "BeforeAgent"):
     pose = "listening"
 elif name in ("PreToolUse", "BeforeTool"):
     set_turn_tools(turn_tools() + 1)
-    pose = pose_for_tool(tool)
+    pose = "delegating" if mail else pose_for_tool(tool)
 elif name in ("PostToolUse", "AfterTool"):
     pose = "oops" if tool_failed() else "thinking"
 elif name in ("PostToolUseFailure",):
@@ -1104,6 +1125,8 @@ state = {"pose": pose, "event": name, "tool": tool, "ts": time.time(),
          "source": integration_name([sys.argv[0], source_host, *sys.argv[2:]]), "originClient": client}
 if not turn_sid:
     state["client"] = client
+if mail:
+    state["mail"] = mail
 if noted:
     state["recent"] = [{"event": noted, "ts": state["ts"], "turn": effective_turn}]
 if event.get("agent_id"):
