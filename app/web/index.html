@@ -77,6 +77,11 @@ html.aura-off #aura, html.aura-off .aura-rings { display: none; }
   opacity: 0; transition: opacity .35s ease; }
 #body img.on { opacity: 1; }
 #body img#blink { transition: none; }
+/* 会动的待机（live-pose.js）：盖在待机立绘上，和立绘同高、底边对齐 */
+#body #live { position: absolute; left: 50%; aspect-ratio: 1; transform: translateX(-50%); opacity: 0; transition: opacity .35s ease; pointer-events: none; }
+#figure.live #live { opacity: 1; }
+#figure.live #body img { opacity: 0; }
+#figure.live #body { animation: none; }
 #body img:not([src]), #body img[src=""] { visibility: hidden; }   /* 还没换上立绘：WebKit 会给没图的 img 画一圈灰框（额外那只刚开窗口时闪一下） */
 #fx { position: absolute; inset: 0; transition: opacity .3s; pointer-events: none; }
 /* WebView2 只合成星星所在图层的透明度。与原 SVG 同尺寸，避免单独合成带缩放的 path 时边缘移位。 */
@@ -282,6 +287,7 @@ addEventListener('error', e => {
 <script src="pair-chat.js"></script>
 <script src="pet-talk.js"></script>
 <script src="paper-plane.js"></script>
+<script src="live-pose.js"></script>
 <script src="notebook-diary.js"></script>
 <script src="rewards.js"></script>
 <script src="notebook.js"></script>
@@ -414,6 +420,7 @@ function showImage(url, instant) {
   if (instant) {  // 换角色时舞台是隐藏的，直接换图，不要和上一个角色叠在一起
     spare.classList.remove('on'); spare.removeAttribute('src')
     active.src = url; active.classList.add('on')
+    LivePose.show(url)
     return
   }
   const next = spare
@@ -423,6 +430,7 @@ function showImage(url, instant) {
     next.classList.add('on'); active.classList.remove('on')
     spare = active; active = next
     swappedAt = Date.now()
+    LivePose.show(url)
   }
   next.src = url
 }
@@ -1771,6 +1779,7 @@ function fxTick() {
 function applyFxRate() {
   const hidden = effectsHidden()
   miniHelper?.setPaused(hidden)
+  LivePose.limit(hidden, fxResting || powerSave)
   for (const clock of terminals.values()) clock.setPaused(hidden || fxResting)
   const suspended = hidden || !timedEffects.length
   const limit = suspended ? 0 : fxResting ? (pose === 'sleeping' ? 5 : 0) : powerSave ? 30 : 60
