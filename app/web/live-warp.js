@@ -4,6 +4,19 @@
 window.LiveWarp = (() => {
   const URLS = /\/characters\/((?:egg-)?claude(?:-\w+)?)\/([\w-]+)\.webp/
   const PAD = 48, FULL = 30, REST = 20, KEEP = 8   // 四周留边（立绘像素）；帧率：平时、闲着久了或省电；留着几张图
+  // 心情决定怎么动。pace 头发快慢，hair 飘的幅度，breath 呼吸周期（秒）和深浅，roll 歪头、sway 晃身子、turn 转头的幅度，
+  // look 眼神（wander 四处看、stare 盯着、read 一行行看、dart 来回扫），blink 隔几秒眨一次，shake 发抖（像素），nod 打瞌睡点头，kick 一上来先一惊
+  const CALM = { pace: 1, hair: 1, breath: [3.6, 1], roll: 1, sway: 1, turn: 1, look: 'wander', blink: 4.1, shake: 0 }
+  const MOODS = Object.entries({
+    sleepy: [{ pace: .65, hair: .7, breath: [5.4, 1.9], roll: .5, sway: .5, turn: 0, look: 'stare', blink: 2.6, nod: true }, 'sleeping tired yawn greet_dawn greet_night'],
+    angry: [{ pace: 1.9, hair: .75, breath: [1.7, 1.2], roll: .35, sway: .3, turn: .15, look: 'stare', blink: 6, shake: 1.1 }, 'annoyed puffed redhot'],
+    happy: [{ pace: 1.3, hair: 1.35, breath: [2.6, 1.2], roll: 1.45, sway: 2, turn: 1, look: 'wander', blink: 3.4 },
+      'happy proud hum pat clawd forgiven stretch update bye roll_call friend_up pop escape greet_morning fest_'],
+    focus: [{ pace: .8, hair: .75, breath: [4.2, .9], roll: .4, sway: .4, turn: .3, look: 'read', blink: 5 }, 'thinking reading writing drawing searching'],
+    busy: [{ pace: 1.7, hair: 1.2, breath: [1.9, 1.1], roll: .9, sway: 1.3, turn: .8, look: 'dart', blink: 2 }, 'running busy_ swamped_ compact'],
+    shock: [{ pace: 1.35, hair: 1.1, breath: [2, 1.3], roll: .6, sway: .6, turn: .4, look: 'stare', blink: 2.4, shake: .45, kick: true }, 'surprised oops dizzy caught'],
+  }).flatMap(([, [mood, names]]) => names.split(' ').map(n => [n, { ...CALM, ...mood }]))
+  const moodOf = pose => MOODS.find(([n]) => pose.startsWith(n))?.[1] || CALM
   const figure = document.getElementById('figure'), body = document.getElementById('body')
   const lids = {}           // 每套衣服闭着的眼睛
   const cache = new Map()   // 立绘地址 → 准备好的图；null = 这张没有会动的
@@ -17,13 +30,13 @@ void main() { p = vec2(a.x, 1. - a.y) * (size + 2. * pad) - pad; gl_Position = v
 precision highp float;
 in vec2 p; out vec4 o;
 uniform sampler2D art, mask, lids;
-uniform vec2 size, chin, face, turn, gaze, pin; uniform float s, amp, t, breath, roll, swing, sway, blink;
+uniform vec2 size, chin, face, turn, gaze, pin; uniform float s, amp, t, wave, shake, breath, roll, swing, sway, blink;
 uniform vec4 eyes[2];   // x, y, 倾斜；0 闭着、1 只动眼神、2 还会眨眼
 uniform vec2 lidAt[2], lidSize;   // 闭眼图里双眼的位置（取自待机的眨眼立绘，按这张图里眼睛的位置和倾斜贴上去）
 vec2 shift(vec2 q) {
   vec2 d = vec2(0);
   float H = size.y, hair = texture(mask, q / size).r, high = 1. - q.y / H;
-  d.x += sway * 7. * high * high;
+  d.x += sway * 7. * high * high + shake * high;
   d.y -= breath * 3.2 * (1. - smoothstep(chin.y, chin.y + 150. * s, q.y));
   float head = 1. - smoothstep(chin.y - 20., chin.y + 55. * s, q.y);
   float hang = mix(head, 1. - smoothstep(chin.y - 20., H, q.y), hair);
@@ -31,7 +44,7 @@ vec2 shift(vec2 q) {
   d += roll * vec2(-min(r.y, 0.) * head, r.x * hang);
   vec2 f = (q - face) / (vec2(165, 140) * s);
   d += turn * vec2(9, 6) * s * exp(-dot(f, f) * 1.1) * head;
-  float k = clamp((q.y - chin.y + 90. * s) / (H - chin.y + 90. * s), 0., 1.), tip = pow(k, 1.4) * hair;
+  float k = clamp((q.y - chin.y + 90. * s) / (H - chin.y + 90. * s), 0., 1.), tip = pow(k, 1.4) * hair * wave;
   d.x += tip * (9. * sin(t * 1.55 - k * 3. + q.x * .006) + 4. * sin(t * 2.6 - k * 5.5 + q.x * .013) + swing);
   d.y += tip * 2.4 * sin(t * 1.9 - k * 3. + q.x * .01);
   d.x += 3.2 * sin(t * 1.3 - 1.) * smoothstep(.66, .92, q.y / H) * smoothstep(.1, .34, abs(q.x - chin.x) / size.x) * (1. - hair);
@@ -129,30 +142,38 @@ void main() {
         lids[eyesOf] = { at: l.at.flat(), size: [eye.width, eye.height], art: texture(2, eye) }
       }
       const { mask, pin } = survey(img, d.blue)
-      cache.set(u, { ...d, lids: lids[eyesOf], w: img.width, h: img.height, pin, art: texture(0, img), hair: texture(1, mask) })
+      cache.set(u, { ...d, mood: moodOf(pose), lids: lids[eyesOf], w: img.width, h: img.height, pin, art: texture(0, img), hair: texture(1, mask) })
       for (const [k, m] of cache) if (cache.size > KEEP && m && m !== model && k !== u) { gl.deleteTexture(m.art); gl.deleteTexture(m.hair); cache.delete(k) }
     })
   }
 
   // 头和眼神隔几秒换个方向，弹簧跟过去；头发比头慢半拍
-  const m = { next: 0, tx: 0, ty: 0, x: 0, y: 0, vx: 0, vy: 0, gx: 0, gy: 0, swing: 0, vs: 0, blinkAt: 2, lastRoll: 0 }
+  const ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x) }
+  const m = { next: 0, tx: 0, ty: 0, x: 0, y: 0, vx: 0, vy: 0, gx: 0, gy: 0, swing: 0, vs: 0, blinkAt: 2, lastRoll: 0, time: clock, air: 0, line: 0 }
   function draw(dt) {
-    const { w, h, chin, s, eyes, pin } = model, t = clock, awake = eyes.some(e => e[3])
+    const { w, h, chin, s, eyes, pin, mood } = model, t = clock, age = (performance.now() - born) / 1000
+    m.time += dt * mood.pace
+    m.air += dt * 2 * Math.PI / mood.breath[0]
     if (t > m.next || m.next - t > 9) {
-      m.next = t + 2 + Math.random() * 3.5
+      m.next = t + (mood.look === 'dart' ? .5 + Math.random() * .9 : 2 + Math.random() * 3.5)
       const home = Math.random() < .35
       m.tx = home ? 0 : Math.random() * 2 - 1; m.ty = home ? 0 : Math.random() * 1.4 - .7
     }
-    m.vx += ((m.tx - m.x) * 14 - m.vx * 6.5) * dt; m.x += m.vx * dt
-    m.vy += ((m.ty - m.y) * 14 - m.vy * 6.5) * dt; m.y += m.vy * dt
-    m.gx += (m.tx - m.gx) * Math.min(1, dt * 11); m.gy += (m.ty - m.gy) * Math.min(1, dt * 11)
-    const roll = .017 * Math.sin(t * .83) + .009 * Math.sin(t * 1.37 + 1) + m.x * .012
-    const pull = dt ? -(roll - m.lastRoll) / dt * 170 - m.vx * 5 : 0
+    // 打瞌睡：头慢慢往下点，点到底轻轻一抬
+    const doze = (t % 7) / 7, nod = mood.nod ? ease(doze / .86) - ease((doze - .86) / .14) : 0
+    m.vx += ((m.tx * mood.turn - m.x) * 14 - m.vx * 6.5) * dt; m.x += m.vx * dt
+    m.vy += ((m.ty * mood.turn + nod * 2.6 - m.y) * 14 - m.vy * 6.5) * dt; m.y += m.vy * dt
+    let gx = m.tx, gy = m.ty
+    if (mood.look === 'stare') gx = gy = 0
+    if (mood.look === 'read') { m.line = (m.line + dt / 2.8) % 1; gx = m.line * 1.7 - .85; gy = .55 }
+    m.gx += (gx - m.gx) * Math.min(1, dt * 11); m.gy += (gy - m.gy) * Math.min(1, dt * 11)
+    const kick = mood.kick ? Math.exp(-age * 3.5) : 0
+    const roll = (.017 * Math.sin(m.time * .83) + .009 * Math.sin(m.time * 1.37 + 1)) * mood.roll + m.x * .012 + kick * .05 * Math.sin(age * 15)
+    const pull = dt ? Math.max(-40, Math.min(40, -(roll - m.lastRoll) / dt * 170 - m.vx * 5)) : 0
     m.lastRoll = roll
     m.vs += ((pull - m.swing) * 30 - m.vs * 5) * dt; m.swing += m.vs * dt
-    if (t > m.blinkAt + .24 || m.blinkAt - t > 9) m.blinkAt = t + (Math.random() < .15 ? .1 : 2.4 + Math.random() * 3.4)
+    if (t > m.blinkAt + .24 || m.blinkAt - t > 9) m.blinkAt = t + (Math.random() < .15 ? .1 : mood.blink * (.6 + Math.random() * .8))
     const b = (t - m.blinkAt) / .24, blink = b > 0 && b < 1 ? Math.min(1, Math.sin(b * Math.PI) * 2.2) : 0
-    const since = Math.min(1, (performance.now() - born) / 900)
 
     const box = body.querySelector('img'), k = Math.min(box.clientWidth / w, box.clientHeight / h)
     const cls = document.documentElement.classList, side = !cls.contains('tucked-art') ? .5 : cls.contains('tucked-left') ? 0 : 1   // 贴边时立绘靠边对齐
@@ -169,10 +190,12 @@ void main() {
     gl.uniform2f(U.size, w, h); gl.uniform1f(U.pad, PAD); gl.uniform2f(U.chin, ...chin); gl.uniform1f(U.s, s)
     gl.uniform2f(U.face, (eyes[0][0] + eyes[1][0]) / 2, (eyes[0][1] + eyes[1][1]) / 2)
     gl.uniform4fv(U.eyes, eyes.flat()); gl.uniform2f(U.pin, ...pin)
-    gl.uniform1f(U.amp, since * since * (3 - 2 * since) * (awake ? 1 : .75))
-    gl.uniform1f(U.t, t); gl.uniform1f(U.breath, .5 - .5 * Math.cos(t * 2 * Math.PI / 3.6))
+    gl.uniform1f(U.amp, ease(age / (mood.kick ? .15 : .9)))
+    gl.uniform1f(U.t, m.time); gl.uniform1f(U.breath, (.5 - .5 * Math.cos(m.air)) * mood.breath[1] + kick * 3)
     gl.uniform1f(U.roll, roll); gl.uniform1f(U.swing, Math.max(-14, Math.min(14, m.swing)))
-    gl.uniform1f(U.sway, Math.sin(t * .61)); gl.uniform2f(U.turn, m.x, m.y); gl.uniform2f(U.gaze, m.gx * 4, m.gy * 2.5)
+    gl.uniform1f(U.sway, Math.sin(m.time * .61) * mood.sway)
+    gl.uniform1f(U.wave, mood.hair); gl.uniform1f(U.shake, mood.shake * (Math.sin(t * 53) + .6 * Math.sin(t * 37)))
+    gl.uniform2f(U.turn, m.x, m.y); gl.uniform2f(U.gaze, m.gx * 4, m.gy * 2.5)
     gl.uniform1f(U.blink, blink)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
   }
@@ -197,6 +220,10 @@ void main() {
       url = u
       clearTimeout(timer)
       figure.classList.remove('warp')
+      // 换动作时轻轻一蹲再弹起来，两张图就在这一下里换掉。贴着屏幕边、看不见时不做
+      if (URLS.test(u) && !limits.hidden && !document.documentElement.classList.contains('tucked-art')) {
+        body.animate({ scale: ['1 1', '1.035 .94', '.98 1.03', '1.006 .993', '1 1'], offset: [0, .3, .62, .84, 1] }, { duration: 520, easing: 'ease-in-out' })
+      }
       const shown = performance.now()
       if (!URLS.test(u)) { sync(); return }
       prepare(u).then(() => {
