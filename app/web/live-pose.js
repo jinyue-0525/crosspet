@@ -1,5 +1,5 @@
 // 会动的待机（Live2D 那种）：显示的正好是待机立绘时，盖上一层拆开的图，头发飘、呼吸、眨眼、轻轻转头、眼神四处看；
-// 切到别的动作就淡出，露出原来的立绘。图层和骨架在 characters/<角色>/live.js（由立绘拆层生成），
+// 切到别的动作就淡出，露出原来的立绘。图层和骨架在 live/claude/idle-rig.js（由立绘拆层生成；Windows 版的立绘目录只给图片，脚本要放在网页目录），
 // 骨架、变形、绘制用 vendor/anime25drig（MIT）。只有原版待机的第一张有，其他立绘用 live-warp.js
 window.LivePose = (() => {
   const URLS = /\/characters\/claude\/idle\.webp/
@@ -17,7 +17,7 @@ window.LivePose = (() => {
   let data = null
   async function load(url) {
     for (const src of LIBS) await script(src)
-    await script(url.replace(/[^/]*$/, 'live.js'))
+    await script('live/claude/idle-rig.js')
     const canvas = document.createElement('canvas')
     canvas.id = 'live'
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true })

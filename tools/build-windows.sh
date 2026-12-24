@@ -1,6 +1,7 @@
 #!/bin/sh
 # 打 Windows 包（在 macOS 上就能打，不需要 Windows）：
-#   tools/build-windows.sh            → build/CrossPet-Windows.zip
+#   tools/build-windows.sh                → build/CrossPet-Windows.zip
+#   tools/build-windows.sh --with-skins   → 同上，皮肤也放进包里
 # 需要 .NET 8 SDK（装法：https://dot.net/v1/dotnet-install.sh --channel 8.0），默认找 ~/.dotnet/dotnet；也可以用 DOTNET=... 指定。
 # 一个包同时支持 x64 和 ARM64：程序是 AnyCPU，WebView2 加载器三种架构都带；钩子用的 Python 是 x64 版，ARM64 上走系统的 x64 兼容层。
 set -e
@@ -20,7 +21,7 @@ cp "$BIN"/CrossPet.exe "$BIN"/CrossPet.exe.config "$BIN"/Microsoft.Web.WebView2.
 cp -R "$BIN/runtimes" "$OUT/runtimes"
 cp -R app/web "$OUT/web"
 cp docs/插件.md "$OUT/web/插件开发.md"
-python3 tools/packs.py stage "$OUT"   # 基础角色、彩蛋和皮肤目录；皮肤不进包，用户点了再下载
+python3 tools/packs.py stage "$OUT" "$@"   # 基础角色、彩蛋和皮肤目录；皮肤不进包，用户点了再下载。自己用的包加 --with-skins，连改过的皮肤一起带上
 rsync -a --exclude .DS_Store integrations/ "$OUT/integrations/"
 cp tools/integrate.py "$OUT/tools/"
 cp VERSION LICENSE app/windows/apps.json app/windows/install.cmd app/windows/install.ps1 app/windows/uninstall.cmd app/windows/uninstall.ps1 "$OUT/"
