@@ -1,8 +1,8 @@
 // 会动的待机（Live2D 那种）：显示的正好是待机立绘时，盖上一层拆开的图，头发飘、呼吸、眨眼、轻轻转头、眼神四处看；
 // 切到别的动作就淡出，露出原来的立绘。图层和骨架在 characters/<角色>/live.js（由立绘拆层生成），
-// 骨架、变形、绘制用 vendor/anime25drig（MIT）。只有列在 URLS 里的立绘才有，皮肤不受影响
+// 骨架、变形、绘制用 vendor/anime25drig（MIT）。只有原版待机的第一张有，其他立绘用 live-warp.js
 window.LivePose = (() => {
-  const URLS = /\/characters\/claude\/idle(-\d+)?\.webp/
+  const URLS = /\/characters\/claude\/idle\.webp/
   const LIBS = ['runtime', 'shapes', 'hair', 'mesh', 'deformer', 'motion', 'renderer'].map(n => `vendor/anime25drig/${n}.js`)
   const PAD = 72, FULL = 30, REST = 20   // 四周留边（模型像素）；帧率：平时、闲着久了或省电
   const RANGE = { angleX: [-1, 1], angleY: [-1, 1], angleZ: [-1, 1], body: [-1, 1], bodyTurn: [-1, 1], eyeX: [-1, 1], eyeY: [-1, 1], eyeOpenL: [0, 1], eyeOpenR: [0, 1] }

@@ -1,8 +1,8 @@
 // 会动的动作图：不拆图，把整张立绘在显卡里轻轻变形——头发飘、呼吸、歪头、转头、眨眼、眼神移动、裙摆轻晃。
-// Claude 三套衣服除原版待机（live-pose.js 有拆层的）以外的动作都用它。live/<角色>/<动作>.js 是由立绘生成的：
+// Claude 三套衣服除原版待机（live-pose.js 有拆层的）以外的动作、和她有关的彩蛋都用它。live/<角色>/<动作>.js 是由立绘生成的：
 // 图（data: 地址，file:// 的图进不了 WebGL）+ 下巴、双眼的位置，lids.js 是闭着的眼睛；没有对应文件的立绘照旧不动
 window.LiveWarp = (() => {
-  const URLS = /\/characters\/(claude(?:-antlers|-saint)?)\/([\w-]+)\.webp/
+  const URLS = /\/characters\/((?:egg-)?claude(?:-\w+)?)\/([\w-]+)\.webp/
   const PAD = 48, FULL = 30, REST = 20, KEEP = 8   // 四周留边（立绘像素）；帧率：平时、闲着久了或省电；留着几张图
   const figure = document.getElementById('figure'), body = document.getElementById('body')
   const lids = {}           // 每套衣服闭着的眼睛
@@ -83,7 +83,7 @@ void main() {
     return x
   }
   // 哪里是头发：按发色找，再抹匀，头发和身体之间就不会扯出缝。顺便看左右两边是不是被裁平的
-  function survey(img) {
+  function survey(img, blue) {
     const k = 8, w = Math.ceil(img.width / k), h = Math.ceil(img.height / k), c = document.createElement('canvas')
     c.width = w; c.height = h
     const x = c.getContext('2d', { willReadFrequently: true })
@@ -92,7 +92,7 @@ void main() {
     for (let i = 0; i < w * h; i++) {
       const r = d[4 * i], g = d[4 * i + 1], b = d[4 * i + 2], hue = 60 * (g - b) / (r - b || 1)
       if (d[4 * i + 3] > 200) { if (i % w === 0) solid[0]++; if (i % w === w - 1) solid[1]++ }
-      const hair = d[4 * i + 3] < 40 || r > 120 && r - b > r * .5 && hue > 6 && hue < 32   // 透明处也算，发梢才能往外飘
+      const hair = d[4 * i + 3] < 40 || r > 120 && r - b > r * .5 && hue > 6 && hue < 32 || blue && b > 90 && b - r > b * .35   // 透明处也算，发梢才能往外飘
       d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = hair ? 255 : 0; d[4 * i + 3] = 255
     }
     let from = new Float32Array(w * h), to = new Float32Array(w * h)
@@ -121,14 +121,15 @@ void main() {
       const d = incoming, img = new Image
       img.src = d.src; await img.decode()
       if (!gl) setup()
-      if (!lids[who]) {
-        await run(`live/${who}/lids.js`)
+      const eyesOf = d.lids || who   // 彩蛋借别人的闭眼
+      if (!lids[eyesOf]) {
+        await run(`live/${eyesOf}/lids.js`)
         const l = incoming, eye = new Image
         eye.src = l.src; await eye.decode()
-        lids[who] = { at: l.at.flat(), size: [eye.width, eye.height], art: texture(2, eye) }
+        lids[eyesOf] = { at: l.at.flat(), size: [eye.width, eye.height], art: texture(2, eye) }
       }
-      const { mask, pin } = survey(img)
-      cache.set(u, { ...d, lids: lids[who], w: img.width, h: img.height, pin, art: texture(0, img), hair: texture(1, mask) })
+      const { mask, pin } = survey(img, d.blue)
+      cache.set(u, { ...d, lids: lids[eyesOf], w: img.width, h: img.height, pin, art: texture(0, img), hair: texture(1, mask) })
       for (const [k, m] of cache) if (cache.size > KEEP && m && m !== model && k !== u) { gl.deleteTexture(m.art); gl.deleteTexture(m.hair); cache.delete(k) }
     })
   }
