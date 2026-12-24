@@ -1008,7 +1008,9 @@ def set_turn_tools(n: int) -> None:
     known = read_tool_counts()
     now = time.time()
     known = {k: v for k, v in known.items() if isinstance(v, dict) and now - float(v.get("ts", 0)) < TURN_KEEP}
-    known[turn_key] = {"tools": n, "ts": now}
+    # 这一轮是 pai 派来的活：记到做完，交活时好放纸飞机
+    job = mail == {"way": "in", "kind": "task"} if name == "UserPromptSubmit" else name != "Stop" and (known.get(turn_key) or {}).get("job", False)
+    known[turn_key] = {"tools": n, "ts": now, "job": job}
     known = dict(sorted(known.items(), key=lambda item: item[1].get("ts", 0))[-256:])
     tmp = state_dir / f".{source_host}-turn-tools.{os.getpid()}.json"
     tmp.write_text(json.dumps(known))
@@ -1022,16 +1024,13 @@ def pai_mail():
             return {"way": "out", "kind": "task"}
     elif name == "UserPromptSubmit":
         head = str(event.get("prompt") or "")[:200]
-        if re.search(r"\[派活 #\d+ 来自 \w+\]", head):
+        if re.search(r"\[派活 #\d+ 来自 \w+", head):
             return {"way": "in", "kind": "task"}
         if re.search(r"【\w+ 回复 #\d+】", head):
             return {"way": "in", "kind": "reply"}
     elif name == "Stop":
-        for path in (Path.home() / ".local/state/pai").glob("*.json"):
-            job = json.loads(path.read_text())
-            # pai 的钩子和这个同时跑，可能已经先送完了
-            if job.get("session") == turn_sid and (job["status"] == "working" or time.time() - job.get("done", 0) < 5):
-                return {"way": "out", "kind": "reply"}
+        if (read_tool_counts().get(turn_key) or {}).get("job"):
+            return {"way": "out", "kind": "reply"}
     return None
 
 
