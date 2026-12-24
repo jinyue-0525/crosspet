@@ -1,0 +1,62 @@
+# 打自己用的 Windows 包（带全部皮肤），再在真的 Windows 上装起来、跑一遍、截图。手动触发：gh workflow run windows.yml
+name: Windows 包
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: DOTNET=dotnet tools/build-windows.sh --with-skins
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CrossPet-Windows
+          path: build/CrossPet-Windows.zip
+          compression-level: 0
+          retention-days: 7
+  try:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: CrossPet-Windows
+      - name: 安装、启动、截图
+        shell: powershell
+        run: |
+          Expand-Archive CrossPet-Windows.zip -DestinationPath unpacked
+          powershell -NoProfile -ExecutionPolicy Bypass -File unpacked\CrossPet\install.ps1
+          if ($LASTEXITCODE) { exit 1 }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          New-Item -ItemType Directory shots | Out-Null
+          function Shot($name) {
+            $b = [Windows.Forms.SystemInformation]::VirtualScreen
+            $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
+            [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("$pwd\shots\$name.png")
+          }
+          function State($id, $pose, $event) {
+            $ts = ([DateTime]::UtcNow - [DateTime]'1970-01-01').TotalSeconds
+            $json = @{ pose = $pose; event = $event; tool = ''; ts = $ts; host = $id; session = 'ci'; turn = '' } | ConvertTo-Json -Compress
+            [IO.File]::WriteAllText("$env:LOCALAPPDATA\CrossPet\state\$id-state.json", $json)
+          }
+          Start-Sleep 45
+          Shot 'claude-idle-1'; Start-Sleep 2; Shot 'claude-idle-2'
+          State 'claude' 'writing' 'PreToolUse'; Start-Sleep 4
+          Shot 'claude-writing-1'; Start-Sleep 1; Shot 'claude-writing-2'
+          State 'claude' 'happy' 'Stop'; Start-Sleep 25
+          State 'doubao' 'writing' 'PreToolUse'; Start-Sleep 8
+          Shot 'doubao-writing-1'; Start-Sleep 1; Shot 'doubao-writing-2'
+          Copy-Item "$env:LOCALAPPDATA\CrossPet\windows.log" shots
+          if (-not (Get-Process CrossPet -ErrorAction SilentlyContinue)) { throw 'CrossPet 没有在运行' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots
+          retention-days: 7
