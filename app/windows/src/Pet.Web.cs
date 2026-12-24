@@ -71,11 +71,14 @@ namespace CrossPet
         readonly PackagedState packagedState = Environment.GetEnvironmentVariable("CROSSPET_STATE_DIR") == null
             ? new PackagedState(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Store.State, Store.Log) : null;
 
+        readonly DoubaoLog doubaoLog = new DoubaoLog();
+
         /// <summary>读 AI 写来的状态 / 额度文件（state 目录），有变化就交给网页。和 macOS 版 pollStates 一样</summary>
         void Poll()
         {
             if (!ready) return;
             packagedState?.Tick(DateTime.UtcNow);
+            doubaoLog.Poll();
             // 前台换成 / 离开桌面：Win+D「显示桌面」不一定发前台切换事件，这里兜一下（见 ZOrderRule.Top）
             var shell = Native.ForegroundIsShell();
             if (shell != frontIsShell) { frontIsShell = shell; ApplyLayer(); }

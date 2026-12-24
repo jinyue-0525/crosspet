@@ -27,7 +27,7 @@ jobs:
         with:
           name: CrossPet-Windows
       - name: 安装、启动、截图
-        shell: powershell
+        shell: pwsh
         run: |
           Expand-Archive CrossPet-Windows.zip -DestinationPath unpacked
           powershell -NoProfile -ExecutionPolicy Bypass -File unpacked\CrossPet\install.ps1
@@ -50,8 +50,37 @@ jobs:
           State 'claude' 'writing' 'PreToolUse'; Start-Sleep 4
           Shot 'claude-writing-1'; Start-Sleep 1; Shot 'claude-writing-2'
           State 'claude' 'happy' 'Stop'; Start-Sleep 25
-          State 'doubao' 'writing' 'PreToolUse'; Start-Sleep 8
-          Shot 'doubao-writing-1'; Start-Sleep 1; Shot 'doubao-writing-2'
+          # 豆包客户端：照它真实的日志格式写几行，看桌宠跟不跟
+          $dir = "$env:LOCALAPPDATA\Doubao\User Data\sdk_storage\log"
+          New-Item -ItemType Directory $dir -Force | Out-Null
+          Copy-Item unpacked\CrossPet\python fake -Recurse   # 顶替豆包的进程：桌宠看它还在不在跑
+          Rename-Item fake\pythonw.exe Doubao.exe
+          $fake = Start-Process fake\Doubao.exe -ArgumentList '-c', '"import time; time.sleep(600)"' -PassThru
+          function Says($event, $scene, $more, $want) {
+            $line = '[1:2:1224/181031.0:INFO:FRONTEND(0)] [neotix] [office-api-logger]  "[webview][logifier-report]: {"version":1,"type":"event","level":"info","eventName":"' + $event + '","meta":{"chat_session_id":"ci","chat_session_scene":"' + $scene + '"' + $more + '}}", source:  (0)'
+            [IO.File]::AppendAllText("$dir\saman_frontend_ci.log", $line + "`n")
+            Start-Sleep 2
+            $pose = (Get-Content "$env:LOCALAPPDATA\CrossPet\state\doubao-state.json" -Raw | ConvertFrom-Json).pose
+            "$event $scene -> $pose"
+            if ($pose -ne $want) { throw "应该是 $want" }
+          }
+          Says 'on_message_session_start' 'chat' '' 'listening'
+          Says 'on_message_receiving_start' 'chat' '' 'writing'
+          Start-Sleep 6; Shot 'doubao-writing-1'; Start-Sleep 1; Shot 'doubao-writing-2'
+          Says 'deep_thinking_progress_show' 'chat' '' 'thinking'
+          Says 'on_message_session_start' 'resume' '' 'thinking'
+          Shot 'doubao-thinking'
+          Says 'on_message_session_end' 'chat' ',"receive_success":"1","receive_err":""' 'thinking'
+          Says 'on_message_session_end' 'resume' ',"receive_success":"1","receive_err":""' 'happy'
+          Shot 'doubao-happy'
+          Says 'on_message_session_start' 'chat' '' 'listening'
+          Says 'on_message_session_end' 'chat' ',"receive_success":"0","receive_err":"broken"' 'surprised'
+          Says 'on_message_session_start' 'chat' '' 'listening'
+          Says 'on_message_session_end' 'chat' ',"receive_success":"0","receive_err":"710022002"' 'oops'
+          Says 'on_message_session_start' 'chat' '' 'listening'
+          Stop-Process $fake; Start-Sleep 2
+          $pose = (Get-Content "$env:LOCALAPPDATA\CrossPet\state\doubao-state.json" -Raw | ConvertFrom-Json).pose
+          "关掉豆包 -> $pose"; if ($pose -ne 'sleeping') { throw '关掉豆包后应该结束' }
           Copy-Item "$env:LOCALAPPDATA\CrossPet\windows.log" shots
           if (-not (Get-Process CrossPet -ErrorAction SilentlyContinue)) { throw 'CrossPet 没有在运行' }
       - uses: actions/upload-artifact@v4
