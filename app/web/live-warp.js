@@ -1,8 +1,8 @@
 // 会动的动作图：不拆图，把整张立绘在显卡里轻轻变形——头发飘、呼吸、歪头、转头、眨眼、眼神移动、裙摆轻晃。
-// Claude 和 GPT 的每套衣服、和她们有关的彩蛋都用它，只有 Claude 原版待机除外（live-pose.js 有拆层的）。live/<角色>/<动作>.js 是由立绘生成的：
+// Claude、GPT 和豆包的每套衣服、和她们有关的彩蛋都用它，只有 Claude 原版待机除外（live-pose.js 有拆层的）。live/<角色>/<动作>.js 是由立绘生成的：
 // 图（data: 地址，file:// 的图进不了 WebGL）+ 下巴、双眼的位置，lids.js 是闭着的眼睛；没有对应文件的立绘照旧不动
 window.LiveWarp = (() => {
-  const URLS = /\/characters\/((?:egg-)?(?:claude|gpt)(?:-\w+)?|egg-deepseek-(?:feed|star)|egg-doubao-ribbon)\/([\w-]+)\.webp/
+  const URLS = /\/characters\/((?:egg-)?(?:claude|gpt|doubao)(?:-\w+)?|egg-deepseek-(?:feed|star))\/([\w-]+)\.webp/
   const PAD = 48, FULL = 30, REST = 20, KEEP = 8   // 四周留边（立绘像素）；帧率：平时、闲着久了或省电；留着几张图
   // 心情决定怎么动。pace 头发快慢，hair 飘的幅度，breath 呼吸周期（秒）和深浅，roll 歪头、sway 晃身子、turn 转头的幅度，
   // look 眼神（wander 四处看、stare 盯着、read 一行行看、dart 来回扫），blink 隔几秒眨一次，shake 发抖（像素），nod 打瞌睡点头，kick 一上来先一惊
@@ -11,7 +11,7 @@ window.LiveWarp = (() => {
     sleepy: [{ pace: .65, hair: .7, breath: [5.4, 1.9], roll: .5, sway: .5, turn: 0, look: 'stare', blink: 2.6, nod: true }, 'sleeping tired yawn greet_dawn greet_night'],
     angry: [{ pace: 1.9, hair: .75, breath: [1.7, 1.2], roll: .35, sway: .3, turn: .15, look: 'stare', blink: 6, shake: 1.1 }, 'annoyed puffed redhot'],
     happy: [{ pace: 1.3, hair: 1.35, breath: [2.6, 1.2], roll: 1.45, sway: 2, turn: 1, look: 'wander', blink: 3.4 },
-      'happy proud hum pat clawd forgiven stretch update bye roll_call friend_up pop escape greet_morning fest_ reset'],
+      'happy proud hum pat clawd starspin forgiven stretch update bye roll_call friend_up pop escape greet_morning fest_ reset'],
     focus: [{ pace: .8, hair: .75, breath: [4.2, .9], roll: .4, sway: .4, turn: .3, look: 'read', blink: 5 }, 'thinking reading writing drawing searching'],
     busy: [{ pace: 1.7, hair: 1.2, breath: [1.9, 1.1], roll: .9, sway: 1.3, turn: .8, look: 'dart', blink: 2 }, 'running busy_ swamped_ compact'],
     shock: [{ pace: 1.35, hair: 1.1, breath: [2, 1.3], roll: .6, sway: .6, turn: .4, look: 'stare', blink: 2.4, shake: .45, kick: true }, 'surprised oops dizzy caught'],
@@ -97,6 +97,7 @@ void main() {
     return x
   }
   // 哪里是头发：按发色找，再抹匀，头发和身体之间就不会扯出缝。顺便看左右两边是不是被裁平的。
+  // 豆包的头发从紫到青，blue 写数字表示放宽到多紫；衣服也有蓝的，下巴以下只算身体两侧。
   // 头发和衣服都是白的（pale）分不出来：身体两侧浅色的都算，头发、翅膀、尾巴一起飘，中间的身子不动
   function survey(img, { blue, pale, chin, s }) {
     const k = 8, w = Math.ceil(img.width / k), h = Math.ceil(img.height / k), c = document.createElement('canvas')
@@ -107,9 +108,10 @@ void main() {
     for (let i = 0; i < w * h; i++) {
       const r = d[4 * i], g = d[4 * i + 1], b = d[4 * i + 2], hue = 60 * (g - b) / (r - b || 1)
       if (d[4 * i + 3] > 200) { if (i % w === 0) solid[0]++; if (i % w === w - 1) solid[1]++ }
-      const hair = d[4 * i + 3] < 40 || r > 120 && r - b > r * .5 && hue > 6 && hue < 32 || blue && b > 90 && b - r > b * .35   // 透明处也算，发梢才能往外飘
+      const hair = d[4 * i + 3] < 40 || r > 120 && r - b > r * .5 && hue > 6 && hue < 32 || blue && b > 90 && b - r > b * (blue === true ? .35 : blue)   // 透明处也算，发梢才能往外飘
       let much = hair ? 1 : 0
       if (pale && !hair && Math.min(r, g, b) > 150) much = Math.max(0, Math.min(1, (Math.abs((i % w) * k - chin[0]) / s - 55) / 70))
+      if (blue !== true && blue && (i / w | 0) * k > chin[1]) much *= Math.max(0, Math.min(1, (Math.abs((i % w) * k - chin[0]) / s - 55) / 70))
       if (pale || blue) much *= Math.max(0, Math.min(1, (.97 - (i / w | 0) / h) / .13))   // 脚边和拖在地上的不动
       d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = much * 255; d[4 * i + 3] = 255
     }
