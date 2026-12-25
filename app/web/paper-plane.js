@@ -1,5 +1,5 @@
-// 派活的纸飞机：Claude 和 Codex 用 pai 或 hcom 互相派活时，派的那只扔出一架，接的那只接住；做完再飞回来。
-// 时机由钩子认（crosspet-hook.py 的 pai_mail），写在状态的 mail 里：{ way: 'out' 扔出 / 'in' 接住, kind: 'task' 活 / 'reply' 结果 }
+// 派活的纸飞机：Claude 和 Codex 用 p 或 hcom 互相派活时，派的那只扔出一架，接的那只接住；做完再飞回来。
+// 时机由钩子认（crosspet-hook.py 的 agent_mail），写在状态的 mail 里：{ way: 'out' 扔出 / 'in' 接住, kind: 'task' 活 / 'reply' 结果 }
 'use strict'
 globalThis.PaperPlane = (() => {
   const L = s => s.split('|')

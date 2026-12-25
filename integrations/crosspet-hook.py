@@ -1008,7 +1008,7 @@ def set_turn_tools(n: int) -> None:
     known = read_tool_counts()
     now = time.time()
     known = {k: v for k, v in known.items() if isinstance(v, dict) and now - float(v.get("ts", 0)) < TURN_KEEP}
-    # 这一轮是 pai 派来的活：记到做完，交活时好放纸飞机（hcom 的回信自己会发，不用等收工）
+    # 这一轮是 p 派来的活：记到做完，交活时好放纸飞机（hcom 的回信自己会发，不用等收工）
     job = mail == {"way": "in", "kind": "task"} and not hcom_woke() if name == "UserPromptSubmit" else name != "Stop" and (known.get(turn_key) or {}).get("job", False)
     known[turn_key] = {"tools": n, "ts": now, "job": job, "asked": asked_others()}
     known = dict(sorted(known.items(), key=lambda item: item[1].get("ts", 0))[-256:])
@@ -1037,18 +1037,18 @@ def hcom_woke() -> bool:
 HCOM_SEND = re.compile(r'(?:["&|;(]|\\n)\s*hcom send ')
 
 
-def pai_mail():
-    """Claude 和 Codex 用 pai 或 hcom 互相派活：派出、接到、交活、收到结果这四个时刻，桌宠放纸飞机（app/web/paper-plane.js）"""
+def agent_mail():
+    """Claude 和 Codex 用 p 或 hcom 互相派活：派出、接到、交活、收到结果这四个时刻，桌宠放纸飞机（app/web/paper-plane.js）"""
     if name in ("PreToolUse", "BeforeTool"):
         if HCOM_SEND.search(tool_input):
             return {"way": "out", "kind": "reply" if re.search(r"--reply-to|--intent (?:ack|inform)", tool_input) else "task"}
-        if re.search(r'(?:["&|;(]|\\n)\s*pai (?:codex|claude) ', tool_input):
+        if re.search(r'''(?:["&|;(]|\\n)\s*p (?!ls\b|close\b)(?:new )?[^\s=:,(]\S* (?:--?\w+ \S+ )*(?:\\"|')''', tool_input):
             return {"way": "out", "kind": "task"}
     elif name == "UserPromptSubmit":
         head = str(event.get("prompt") or "")[:200]
-        if re.search(r"\[派活 #\d+ 来自 \w+", head):
+        if re.search(r"\[派活 #\d+ 来自 ", head):
             return {"way": "in", "kind": "task"}
-        if re.search(r"【\w+ 回复 #\d+】", head):
+        if re.search(r"【[^】]+ 回复 #\d+】", head):
             return {"way": "in", "kind": "reply"}
         if hcom_woke():
             return {"way": "in", "kind": "reply" if waiting_reply() else "task"}
@@ -1060,7 +1060,7 @@ def pai_mail():
 
 state_dir.mkdir(parents=True, exist_ok=True)
 
-mail = pai_mail()
+mail = agent_mail()
 pose = None
 if arg_event and name == "PostToolUse":
     # Antigravity：不挂 PreToolUse（它要求钩子回答「放行 / 拦截」，会干扰正常的权限确认），
