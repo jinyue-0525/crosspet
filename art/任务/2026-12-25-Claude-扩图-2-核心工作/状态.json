@@ -4,65 +4,119 @@
   {
    "char": "claude",
    "pose": "thinking-3",
-   "state": "待画",
+   "state": "已导入",
    "notes": [],
-   "checks": []
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 1
   },
   {
    "char": "claude",
    "pose": "thinking-4",
-   "state": "待画",
+   "state": "已导入",
    "notes": [],
-   "checks": []
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 1
   },
   {
    "char": "claude",
    "pose": "reading-4",
-   "state": "待画",
+   "state": "已导入",
    "notes": [],
-   "checks": []
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 1
   },
   {
    "char": "claude",
    "pose": "writing-2",
-   "state": "待画",
+   "state": "已导入",
    "notes": [],
-   "checks": []
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 1
   },
   {
    "char": "claude",
    "pose": "writing-3",
-   "state": "待画",
+   "state": "已导入",
    "notes": [],
-   "checks": []
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 1
   },
   {
    "char": "claude",
    "pose": "writing-4",
-   "state": "待画",
+   "state": "已导入",
    "notes": [],
-   "checks": []
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 1
   },
   {
    "char": "claude",
    "pose": "running-2",
-   "state": "待画",
+   "state": "已导入",
    "notes": [],
-   "checks": []
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 1
   },
   {
    "char": "claude",
    "pose": "running-3",
-   "state": "待画",
+   "state": "已导入",
    "notes": [],
-   "checks": []
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 1
   },
   {
    "char": "claude",
    "pose": "running-4",
-   "state": "待画",
+   "state": "已导入",
    "notes": [],
-   "checks": []
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 2
   }
  ]
 }

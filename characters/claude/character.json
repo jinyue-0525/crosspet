@@ -249,8 +249,16 @@
     "fill": "#b5651d"
   },
   "idleActions": [
-    "clawd"
+    "clawd",
+    "tea",
+    "tidy_books",
+    "watering",
+    "bookmark"
   ],
+  "longThink": {
+    "after": 20,
+    "pose": "deepthink"
+  },
   "correctedPose": "sorry",
   "fx": {
     "proud": "victory"
