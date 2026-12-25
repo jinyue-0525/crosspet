@@ -3448,8 +3448,7 @@ setInterval(() => { if (eggsEnabled && !devHeld() && !devActive && !egg && Math.
 // ---- 生动一点：同一状态有多张图时停留久了换一张；有眨眼帧就偶尔眨眼 ----
 setInterval(() => {
   const frames = framesFor(lookOf(pose, mods?.shown))
-  if (!devHeld() && frames.length > 1 && Date.now() - poseSince > 8000) {
-    poseSince = Date.now()
+  if (!devHeld() && frames.length > 1 && Date.now() - swappedAt > 8000) {   // 看换图时间，不动 poseSince：longThink 要靠它算想了多久
     showImage(pick(frames.filter(u => u !== currentUrl)))
   }
 }, 2000)
