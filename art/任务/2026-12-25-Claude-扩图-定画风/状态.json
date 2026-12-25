@@ -1,0 +1,40 @@
+{
+ "about": "reading：reading · 读文件；reading-3：reading-3 · 读文件（坐着看书）；drawing：drawing · 画图；happy：happy · 完成；pat：pat · 摸头",
+ "items": [
+  {
+   "char": "claude",
+   "pose": "reading",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "reading-3",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "drawing",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "happy",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "pat",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  }
+ ]
+}
