@@ -1,0 +1,40 @@
+{
+ "about": "sleeping：sleeping · 睡着；sleeping-3：sleeping-3 · 睡着（趴在书堆上）；idle-4：idle-4 · 待机（折扇遮脸）；idle-5：idle-5 · 待机（坐在皮箱上）；clawd-2：clawd-2 · 抱 Clawd（挥爪子）",
+ "items": [
+  {
+   "char": "claude",
+   "pose": "sleeping",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "sleeping-3",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "idle-4",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "idle-5",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "clawd-2",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  }
+ ]
+}

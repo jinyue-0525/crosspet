@@ -1,0 +1,68 @@
+{
+ "about": "happy-3：happy-3 · 完成（竖大拇指）；happy-4：happy-4 · 完成（提裙转圈）；proud-2：proud-2 · 大活完成（举奖杯）；proud-3：proud-3 · 大活完成（挂奖章行礼）；oops-2：oops-2 · 出错（藏羽毛笔）；oops-3：oops-3 · 出错（书页散了）；asking-2：asking-2 · 等你选择（两枚书签）；asking-3：asking-3 · 等你选择（请你签字）；pat-3：pat-3 · 摸头（低头凑过来）",
+ "items": [
+  {
+   "char": "claude",
+   "pose": "happy-3",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "happy-4",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "proud-2",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "proud-3",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "oops-2",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "oops-3",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "asking-2",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "asking-3",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "pat-3",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  }
+ ]
+}

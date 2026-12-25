@@ -1,0 +1,40 @@
+{
+ "about": "tea：tea · 泡茶；tidy_books：tidy_books · 整理书；watering：watering · 浇花；bookmark：bookmark · 做书签；deepthink：deepthink · 深度思考",
+ "items": [
+  {
+   "char": "claude",
+   "pose": "tea",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "tidy_books",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "watering",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "bookmark",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "deepthink",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  }
+ ]
+}

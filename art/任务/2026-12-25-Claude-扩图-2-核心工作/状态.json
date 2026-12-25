@@ -1,0 +1,68 @@
+{
+ "about": "thinking-3：thinking-3 · 思考（坐着托腮）；thinking-4：thinking-4 · 思考（看沙漏）；reading-4：reading-4 · 读文件（两本对照）；writing-2：writing-2 · 写代码（敲键盘）；writing-3：writing-3 · 写代码（红笔改稿）；writing-4：writing-4 · 写代码（跪坐写长卷）；running-2：running-2 · 跑命令（按大按钮）；running-3：running-3 · 跑命令（摇齿轮盒）；running-4：running-4 · 跑命令（挥发令旗）",
+ "items": [
+  {
+   "char": "claude",
+   "pose": "thinking-3",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "thinking-4",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "reading-4",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "writing-2",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "writing-3",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "writing-4",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "running-2",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "running-3",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "running-4",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  }
+ ]
+}

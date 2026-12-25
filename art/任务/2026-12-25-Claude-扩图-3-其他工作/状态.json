@@ -1,0 +1,68 @@
+{
+ "about": "searching-2：searching-2 · 搜索（翻索引卡）；searching-3：searching-3 · 搜索（转地球仪）；searching-4：searching-4 · 搜索（举望远镜）；delegating-2：delegating-2 · 派小帮手（递卷轴）；delegating-3：delegating-3 · 派小帮手（双手托着）；drawing-2：drawing-2 · 画图（竖笔量构图）；drawing-3：drawing-3 · 画图（调颜料）；listening-2：listening-2 · 听你说（手拢耳边）；listening-3：listening-3 · 听你说（合书抬头）",
+ "items": [
+  {
+   "char": "claude",
+   "pose": "searching-2",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "searching-3",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "searching-4",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "delegating-2",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "delegating-3",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "drawing-2",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "drawing-3",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "listening-2",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "listening-3",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  }
+ ]
+}
