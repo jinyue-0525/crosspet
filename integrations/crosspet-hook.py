@@ -1008,40 +1008,18 @@ def set_turn_tools(n: int) -> None:
     known = read_tool_counts()
     now = time.time()
     known = {k: v for k, v in known.items() if isinstance(v, dict) and now - float(v.get("ts", 0)) < TURN_KEEP}
-    # 这一轮是 p 派来的活：记到做完，交活时好放纸飞机（hcom 的回信自己会发，不用等收工）
-    job = mail == {"way": "in", "kind": "task"} and not hcom_woke() if name == "UserPromptSubmit" else name != "Stop" and (known.get(turn_key) or {}).get("job", False)
-    known[turn_key] = {"tools": n, "ts": now, "job": job, "asked": asked_others()}
+    # 这一轮是 p 派来的活：记到做完，交活时好放纸飞机
+    job = mail == {"way": "in", "kind": "task"} if name == "UserPromptSubmit" else name != "Stop" and (known.get(turn_key) or {}).get("job", False)
+    known[turn_key] = {"tools": n, "ts": now, "job": job}
     known = dict(sorted(known.items(), key=lambda item: item[1].get("ts", 0))[-256:])
     tmp = state_dir / f".{source_host}-turn-tools.{os.getpid()}.json"
     tmp.write_text(json.dumps(known))
     tmp.replace(turn_file)
 
 
-def waiting_reply() -> bool:
-    """这段对话用 hcom 问过别人，还没等到回信（记在它最近一轮里）"""
-    mine = [v for k, v in read_tool_counts().items() if json.loads(k)[0] == turn_sid]
-    return bool(mine) and bool(max(mine, key=lambda v: v.get("ts", 0)).get("asked"))
-
-
-def asked_others() -> bool:
-    if mail and mail["kind"] == "reply" and mail["way"] == "in":
-        return False
-    return waiting_reply() or mail == {"way": "out", "kind": "task"}
-
-
-def hcom_woke() -> bool:
-    """hcom 叫醒它时，提示里只有这一个标记，正文由 hcom 自己的钩子另外带进去"""
-    return str(event.get("prompt") or "").strip() == "<hcom>"
-
-
-HCOM_SEND = re.compile(r'(?:["&|;(]|\\n)\s*hcom send ')
-
-
 def agent_mail():
-    """Claude 和 Codex 用 p 或 hcom 互相派活：派出、接到、交活、收到结果这四个时刻，桌宠放纸飞机（app/web/paper-plane.js）"""
+    """Claude 和 Codex 用 p 互相派活：派出、接到、交活、收到结果这四个时刻，桌宠放纸飞机（app/web/paper-plane.js）"""
     if name in ("PreToolUse", "BeforeTool"):
-        if HCOM_SEND.search(tool_input):
-            return {"way": "out", "kind": "reply" if re.search(r"--reply-to|--intent (?:ack|inform)", tool_input) else "task"}
         if re.search(r'''(?:["&|;(]|\\n)\s*p (?!ls\b|close\b)(?:new )?[^\s=:,(]\S* (?:--?\w+ \S+ )*(?:\\"|')''', tool_input):
             return {"way": "out", "kind": "task"}
     elif name == "UserPromptSubmit":
@@ -1050,8 +1028,6 @@ def agent_mail():
             return {"way": "in", "kind": "task"}
         if re.search(r"【[^】]+ 回复 #\d+】", head):
             return {"way": "in", "kind": "reply"}
-        if hcom_woke():
-            return {"way": "in", "kind": "reply" if waiting_reply() else "task"}
     elif name == "Stop":
         if (read_tool_counts().get(turn_key) or {}).get("job"):
             return {"way": "out", "kind": "reply"}
