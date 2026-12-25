@@ -148,7 +148,7 @@ namespace CrossPet
             try
             {
                 using (var cancel = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(15)))
-                using (var res = await packHttp.GetAsync($"{PackBase(Repo)}/packs/{name}", cancel.Token))
+                using (var res = await packHttp.GetAsync($"{PackBase(PackRepo)}/packs/{name}", cancel.Token))
                 {
                     if (res.IsSuccessStatusCode && Store.Json.DeserializeObject(await res.Content.ReadAsStringAsync()) is Dictionary<string, object> d) json = Store.Json.Serialize(d);
                 }

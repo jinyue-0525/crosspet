@@ -339,7 +339,7 @@ extension App {
             case "openCodexResets": NSWorkspace.shared.open(URL(string: "https://codex-resets.com")!)
             case "openGeminiResets": NSWorkspace.shared.open(URL(string: "https://gemini-resets.com")!)
             case "openData": NSWorkspace.shared.open(root)
-            case "openReleases": NSWorkspace.shared.open(URL(string: "https://github.com/lokicorvus/crosspet/releases")!)
+            case "openReleases": NSWorkspace.shared.open(URL(string: "https://github.com/jinyue-0525/crosspet/releases")!)
             case "devConsole": openDevConsole()
             default: break
             }

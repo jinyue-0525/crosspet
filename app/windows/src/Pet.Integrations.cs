@@ -358,7 +358,7 @@ namespace CrossPet
                         case "openGeminiResets": Open("https://gemini-resets.com"); break;
                         case "openData": Open(Store.Data); break;
                         case "openCardFolder": case "changeCardFolder": case "resetCardFolder": CardFolderAction((string)an); break;
-                        case "openReleases": Open("https://github.com/lokicorvus/crosspet/releases"); break;
+                        case "openReleases": Open("https://github.com/jinyue-0525/crosspet/releases"); break;
                         case "devConsole": OpenDev(); break;
                     }
                     break;

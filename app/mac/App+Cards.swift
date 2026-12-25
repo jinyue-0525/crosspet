@@ -86,7 +86,7 @@ extension App {
     /// 取弹包索引交给页面：setCardsIndex(<JSON 对象>)，取不到、不是 JSON 对象就是 null。不带 cookie，15 秒超时
     func fetchCardsIndex() {
         let name = Self.cardsIndexName(currentVersion)
-        guard let url = URL(string: "\(PackDownloader.base(repo: repoSlug))/packs/\(name)") else { cardsWeb?.evaluateJavaScript("setCardsIndex(null)", completionHandler: nil); return }
+        guard let url = URL(string: "\(PackDownloader.base(repo: packRepo))/packs/\(name)") else { cardsWeb?.evaluateJavaScript("setCardsIndex(null)", completionHandler: nil); return }
         let c = URLSessionConfiguration.ephemeral
         c.timeoutIntervalForRequest = 15
         c.timeoutIntervalForResource = 15
