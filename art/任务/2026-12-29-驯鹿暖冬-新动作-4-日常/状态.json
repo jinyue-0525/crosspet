@@ -1,0 +1,61 @@
+{
+ "about": "act_mirror：act_mirror · 照镜子；act_comb：act_comb · 梳头发；act_umbrella：act_umbrella · 撑阳伞；act_letter：act_letter · 给信封盖火漆；act_knit：act_knit · 织围巾；act_butterfly：act_butterfly · 蝴蝶停在指尖；act_doze_wake：act_doze_wake · 打瞌睡惊醒；act_headphones：act_headphones · 戴耳机听歌",
+ "items": [
+  {
+   "char": "claude-antlers",
+   "pose": "act_mirror",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude-antlers",
+   "pose": "act_comb",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude-antlers",
+   "pose": "act_umbrella",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude-antlers",
+   "pose": "act_letter",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude-antlers",
+   "pose": "act_knit",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude-antlers",
+   "pose": "act_butterfly",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude-antlers",
+   "pose": "act_doze_wake",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude-antlers",
+   "pose": "act_headphones",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  }
+ ]
+}

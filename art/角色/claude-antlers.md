@@ -2,9 +2,8 @@
 角色 id: claude-antlers
 基于: claude
 迷你: 自己画
-参考图: art/原图/claude-antlers/idle/v1.png
+参考图: characters/claude-antlers/idle.webp, characters/claude-antlers/portrait.webp
 锁定来源: 「CrossPet-立绘-205张」里的 Claude-Reindeer（2026-12-13），角色文件也来自包内。2026-12-17 起返修三张。
-
 
 ## 角色锁定
 
@@ -47,6 +46,10 @@ How she shows emotion: through the book (hugging it, hiding behind it, reading i
 - proud: Proudly presenting a little gold star ornament with red ribbon on top of her book like a trophy. Head raised, satisfied closed eyes.
 - idle-2: Same standing pose with gentle sideways glance and a tiny smile, book cradled to her chest.
 - idle-3: Same standing pose with both eyes open, head tipped to the other side, one hand adjusting her scarf and book held in her other arm.
+
+- bookmark: Standing, her open dark brown book lying flat on one forearm with a pressed holly sprig on the page; with the other hand she lifts up a finished bookmark, a clear sleeve with a holly leaf and two red berries inside and a small red tassel, to eye level and admires it. Pleased, sparkling eyes, a small smile. The bookmark does not cover her face.
+- watering: OVERRIDE of the standing pose: in this image she is CROUCHING beside a terracotta pot with a small holly bush with red berries that stands on the ground next to her on the viewer's left, watering it with a small brass watering can in one hand, a few thin drops falling onto the leaves; the other arm holds her closed dark brown book on her knees. Looking at the plant with a gentle smile. Her head stays the same size as in the reference, everything is entirely inside the image. Changing the legs and skirt for this pose is allowed.
+- play_horse: OVERRIDE of the standing pose: in this image she is SITTING sideways on a small wooden rocking REINDEER, cream-colored with little wooden antlers and a red saddle, skirt spread over it, one hand on its wooden handle, the other arm holding her closed dark brown book against her chest. Chin raised as if it were a real noble steed, cheeks blushing a little. Her head stays the same size as in the reference, everything is entirely inside the image. Changing the legs and skirt for this pose is allowed.
 
 道具参考图: characters/claude/clawd.webp
 道具参考姿态: clawd

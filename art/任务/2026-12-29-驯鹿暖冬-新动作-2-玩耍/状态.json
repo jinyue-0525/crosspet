@@ -1,0 +1,89 @@
+{
+ "about": "play_violin：play_violin · 拉小提琴；play_music_box：play_music_box · 转八音盒；play_cube：play_cube · 玩魔方；play_bubbles：play_bubbles · 吹泡泡；play_balloon：play_balloon · 吹气球；play_kite：play_kite · 放风筝；play_cards：play_cards · 扑克魔术；play_cat：play_cat · 逗猫；play_juggle：play_juggle · 抛接球；play_shuttlecock：play_shuttlecock · 踢毽子；play_horse：play_horse · 骑木马；play_paperplane：play_paperplane · 折纸飞机",
+ "items": [
+  {
+   "char": "claude-antlers",
+   "pose": "play_violin",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude-antlers",
+   "pose": "play_music_box",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude-antlers",
+   "pose": "play_cube",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude-antlers",
+   "pose": "play_bubbles",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude-antlers",
+   "pose": "play_balloon",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude-antlers",
+   "pose": "play_kite",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude-antlers",
+   "pose": "play_cards",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude-antlers",
+   "pose": "play_cat",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude-antlers",
+   "pose": "play_juggle",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude-antlers",
+   "pose": "play_shuttlecock",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude-antlers",
+   "pose": "play_horse",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude-antlers",
+   "pose": "play_paperplane",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  }
+ ]
+}
