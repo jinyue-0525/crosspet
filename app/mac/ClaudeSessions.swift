@@ -1,6 +1,6 @@
 import Cocoa
 
-/// 会话条（ClaudeHud）的数据：本机开着的 Claude Code 会话。只取名字、忙闲、时间和用量数字，不读对话内容。
+/// 会话牌（ClaudeHud）的数据：本机开着的 Claude Code 会话。只取名字、忙闲、时间和用量数字，不读对话内容。
 /// 名字和忙闲来自 Claude Code 自己记的 ~/.claude/sessions/<进程号>.json（同目录的 .key 不碰），
 /// 正在做什么来自钩子写的 <角色>-sessions.json，上下文用量来自会话记录末尾那条回复的 usage。
 /// 只在 queue 上用

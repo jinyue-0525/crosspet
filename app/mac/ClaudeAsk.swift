@@ -39,22 +39,14 @@ final class ClaudeAsk: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         config.userContentController.add(self, name: "ask")
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        panel.hasShadow = false
         panel.level = .floating
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = app.panel.collectionBehavior
-        let back = NSView()
-        back.wantsLayer = true
-        back.layer?.backgroundColor = .black
-        back.layer?.cornerRadius = 20
-        back.layer?.masksToBounds = true
-        panel.contentView = back
         web.setValue(false, forKey: "drawsBackground")
         web.navigationDelegate = self
-        web.frame = back.bounds
-        web.autoresizingMask = [.width, .height]
-        back.addSubview(web)
+        panel.contentView = web
         web.loadFileURL(app.root.appendingPathComponent("web/claude-ask.html"), allowingReadAccessTo: app.root)
         listen()
     }
@@ -134,34 +126,36 @@ final class ClaudeAsk: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         guard loaded else { return }
         guard let r = waiting.first, let body = r.body else { panel.orderOut(nil); web.evaluateJavaScript("render(null)", completionHandler: nil); return }
         let view: [String: Any] = ["id": r.id, "name": r.name, "tool": body["tool_name"] ?? "", "input": body["tool_input"] ?? [:],
-                                   "count": waiting.count, "canJump": r.pid != nil, "lang": Lang.current]
+                                   "count": waiting.count, "canJump": r.pid != nil, "left": side.left, "tail": side.tail, "accent": side.accent, "lang": Lang.current]
         guard let data = try? JSONSerialization.data(withJSONObject: view), let json = String(data: data, encoding: .utf8) else { return }
         web.evaluateJavaScript("render(\(json))") { [weak self] h, _ in
             guard let self, let h = h as? Double, self.waiting.first === r else { return }
-            self.panel.setContentSize(NSSize(width: Self.width, height: h))
-            self.panel.invalidateShadow()
+            self.height = h
             self.show()
         }
     }
 
     var isShowing: Bool { panel.isVisible }
+    private var height: CGFloat = 0
+    private var side: (left: Bool, tail: CGFloat, accent: String) = (true, 40, "#e8a33d")
 
     /// 每次轮询也调一次：跟着桌宠走，她藏起来时一起藏（请求留着，终端里照常能点）
     func show() {
-        guard !waiting.isEmpty, panel.frame.height > 1, !app.userHidden, !app.hiddenForFullscreen else { panel.orderOut(nil); return }
-        guard let screen = (app.panel.screen ?? NSScreen.main)?.visibleFrame else { return }
-        let o = Self.origin(size: panel.frame.size, pet: app.panel.frame, hud: app.claudeHud?.frame, screen: screen)
-        if panel.frame.origin != o { panel.setFrameOrigin(o) }
-        if !panel.isVisible { panel.orderFrontRegardless() }
-    }
-
-    /// 放她左边（放不下放右边），底边对齐，往上长；会话条正好在那儿就放到会话条上面。最后夹进屏幕
-    static func origin(size: NSSize, pet: NSRect, hud: NSRect?, screen: NSRect) -> NSPoint {
-        let x = pet.minX - size.width >= screen.minX + 6 ? pet.minX - size.width : pet.maxX
-        var o = NSPoint(x: min(max(x, screen.minX + 6), screen.maxX - size.width - 6), y: pet.minY)
-        if let hud, hud.intersects(NSRect(origin: o, size: size)) { o.y = hud.maxY + 6 }
-        o.y = min(max(o.y, screen.minY + 6), screen.maxY - size.height - 6)
-        return o
+        guard !waiting.isEmpty, height > 1, !app.userHidden, !app.hiddenForFullscreen else {
+            if panel.isVisible { panel.orderOut(nil); app.petJS("lookAside(0)") }
+            return
+        }
+        let host = app.cardHost, at = app.beside(size: NSSize(width: Self.width, height: height), host: host)
+        let now = (left: at.left, tail: at.tail, accent: app.accents[host.character] ?? "#e0b48a")
+        let fresh = !panel.isVisible
+        if fresh || now != side {
+            side = now
+            web.evaluateJavaScript("place({ left: \(now.left), tail: \(now.tail), accent: \(app.quote(now.accent)) })", completionHandler: nil)
+            app.petJS("lookAside(\(now.left ? -1 : 1))")
+        }
+        let frame = at.rect.insetBy(dx: -ClaudeHud.margin, dy: -ClaudeHud.margin)
+        if panel.frame != frame { panel.setFrame(frame, display: true) }
+        if fresh { panel.orderFrontRegardless() }
     }
 
     /// 网页发来 { id, act: allow / deny / terminal, input? }。id 对不上（刚换了下一张）就不算
@@ -173,8 +167,10 @@ final class ClaudeAsk: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
             var decision: [String: Any] = ["behavior": "allow"]
             if let input = d["input"] { decision["updatedInput"] = input }   // 选择题：原题加上答案
             reply(r, decision)
+            app.petJS("sessionAnswer('allow')")
         case "deny":   // 和终端里选「No」一样：停下来等你说话
             reply(r, ["behavior": "deny", "message": "The user denied this from the desktop. Wait for their instructions.", "interrupt": true])
+            app.petJS("sessionAnswer('deny')")
         default:
             if let pid = r.pid { app.jumpToClaude(pid) }
         }

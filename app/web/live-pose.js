@@ -11,7 +11,7 @@ window.LivePose = (() => {
     mouthEase: .72, eyeEase: .3, fhAmp: 2, fhSoft: .4, eyeCY: 0, eyeCAng: 0, mouthCAng: 0, eyeScaleL: 1, eyeScaleR: 1, mouthScale: 1, accAmp: 1,
     bodyTurn: 0, volume: 1, mouthWide: 0, wind: 1.6 }
   const figure = document.getElementById('figure'), body = document.getElementById('body')
-  let loading = null, model = null, wanted = false, limits = { hidden: false, slow: false }, raf = 0, last = 0, clock = 0
+  let loading = null, model = null, wanted = false, limits = { hidden: false, slow: false }, raf = 0, last = 0, clock = 0, aside = 0
 
   const script = src => new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.append(s) })
   let data = null
@@ -50,6 +50,7 @@ window.LivePose = (() => {
     const { canvas, renderer, layers, deformer, size, motion, cur } = model
     const t = clock, target = { ...REST_POSE }
     motion.idle(t, target); motion.wander(t, target); motion.blinking(t, dt, target, false)
+    if (aside) { target.angleX = aside * .8 + target.angleX * .15; target.eyeX = aside * .6; target.eyeY = .15 }
     target.bodyTurn += Math.max(-1, Math.min(1, target.angleX)) * .4   // 身子跟着头转，慢一点、少一点
     motion.track(target, cur, RANGE, dt)
     const e = { ...cur, physics: true }
@@ -97,6 +98,8 @@ window.LivePose = (() => {
       if (wanted && !loading) loading = load(url)
       sync()
     },
+    // 往旁边看：-1 左、1 右、0 照常四处看
+    look(side) { aside = side },
     // 看不见时停下；闲着久了、省电时放慢
     limit(hidden, slow) { limits = { hidden, slow }; sync() },
   }

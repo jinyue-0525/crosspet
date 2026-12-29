@@ -18,6 +18,7 @@ extension App {
             pointerTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
                 self?.updateClickThrough()
                 self?.companions.values.forEach { $0.updateClickThrough() }
+                self?.claudeHud?.track()
             }
             pointerTimer?.fire()
         }

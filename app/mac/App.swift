@@ -181,7 +181,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     var cardsTest = false                     // 卡册窗口开的是测试模式（包和星屑不限，网页另存测试存档）
     var cardsBadge = false                    // 现在能领包：右键菜单写「卡册 ●」
     var cardsPackStates: [String: [String: Any]] = [:]   // 每个弹最后一条下载状态：窗口关着也记着，重新打开时补给页面
-    var claudeHud: ClaudeHud?                 // Claude 会话条（ClaudeHud.swift）
+    var claudeHud: ClaudeHud?                 // Claude 会话牌（ClaudeHud.swift）
     var claudeAsk: ClaudeAsk?                 // 在桌面上点允许 / 拒绝（ClaudeAsk.swift）
     let claudeSessions = ClaudeSessions()
     // 小本子（App+Notebook.swift）

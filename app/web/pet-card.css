@@ -1,0 +1,15 @@
+/* 从她身边冒出来的卡片（会话面板、授权卡片）：和她的气泡、脚下的牌子同一套样子。
+   外壳四周留了 14 的边给尖角和影子；--accent 是她的主色，.left = 卡片在她左边（尖角朝右），--tail 是尖角离卡片底边多高 */
+:root { color-scheme: light; --accent: #e8a33d; --ink: #4a2418; --muted: #8a6b5c; --line: rgb(107 74 58 / .16); --hover: rgb(232 163 61 / .16);
+  --work: #3f6cc4; --ask: #c2700f; --done: #2f8a50; --bad: #c0392b; --idle: #a8958a; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: none; }
+body { font: 13px/1.4 -apple-system, "PingFang SC", sans-serif; color: var(--ink); user-select: none; -webkit-user-select: none; cursor: default; }
+.work { --c: var(--work); } .ask { --c: var(--ask); } .done { --c: var(--done); } .bad { --c: var(--bad); } .idle { --c: var(--idle); }
+#card { position: absolute; left: 14px; right: 14px; bottom: 14px; border: 1.5px solid var(--accent); border-radius: 14px; background: #fffdfa; box-shadow: 0 3px 10px rgb(74 36 24 / .16);
+  transform-origin: 0 calc(100% - var(--tail, 24px)); transition: opacity .16s, transform .24s cubic-bezier(.2, 1.3, .4, 1); }
+.left #card { transform-origin: 100% calc(100% - var(--tail, 24px)); }
+body:not(.open) #card { opacity: 0; transform: scale(.94); }
+#card::after { content: ''; position: absolute; left: -8px; bottom: calc(var(--tail, 24px) - 7px); width: 13px; height: 13px; border: solid var(--accent); border-width: 0 0 1.5px 1.5px; border-bottom-left-radius: 3px; background: #fffdfa; transform: rotate(45deg); }
+.left #card::after { left: auto; right: -8px; border-width: 1.5px 1.5px 0 0; border-radius: 0 3px 0 0; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

@@ -20,7 +20,7 @@ window.LiveWarp = (() => {
   const figure = document.getElementById('figure'), body = document.getElementById('body')
   const lids = {}           // 每套衣服闭着的眼睛
   const cache = new Map()   // 立绘地址 → 准备好的图；null = 这张没有会动的
-  let gl = null, canvas = null, U = null, model = null, url = '', limits = { hidden: false, slow: false }
+  let gl = null, canvas = null, U = null, model = null, url = '', limits = { hidden: false, slow: false }, aside = 0   // aside：往旁边看，-1 左、1 右
   let raf = 0, last = 0, clock = Math.random() * 100, born = 0, timer = 0, incoming = null, queue = Promise.resolve()
 
   const VERT = `#version 300 es
@@ -166,12 +166,13 @@ void main() {
       const home = Math.random() < .35
       m.tx = home ? 0 : Math.random() * 2 - 1; m.ty = home ? 0 : Math.random() * 1.4 - .7
     }
+    if (aside && mood.look !== 'read' && !mood.nod) { m.tx = aside; m.ty = .2 }
     // 打瞌睡：头慢慢往下点，点到底轻轻一抬
     const doze = (t % 7) / 7, nod = mood.nod ? ease(doze / .86) - ease((doze - .86) / .14) : 0
     m.vx += ((m.tx * mood.turn - m.x) * 14 - m.vx * 6.5) * dt; m.x += m.vx * dt
     m.vy += ((m.ty * mood.turn + nod * 2.6 - m.y) * 14 - m.vy * 6.5) * dt; m.y += m.vy * dt
     let gx = m.tx, gy = m.ty
-    if (mood.look === 'stare') gx = gy = 0
+    if (mood.look === 'stare' && !aside) gx = gy = 0
     if (mood.look === 'read') { m.line = (m.line + dt / 2.8) % 1; gx = m.line * 1.7 - .85; gy = .55 }
     m.gx += (gx - m.gx) * Math.min(1, dt * 11); m.gy += (gy - m.gy) * Math.min(1, dt * 11)
     const kick = mood.kick ? Math.exp(-age * 3.5) : 0
@@ -243,6 +244,7 @@ void main() {
       })
       setTimeout(sync, 360)
     },
+    look(side) { aside = side },
     limit(hidden, slow) { limits = { hidden, slow }; sync() },
   }
 })()
