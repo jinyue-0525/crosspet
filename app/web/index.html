@@ -693,7 +693,7 @@ html.no-name #caption { display: none; }
 #plate .lims { gap: calc(4px * var(--k)); font-size: calc(9.5px * var(--k)); line-height: calc(14px * var(--k)); color: #8a6b5c; }
 #plate .lims .bar { width: calc(34px * var(--k)); height: calc(4px * var(--k)); border-radius: calc(2px * var(--k)); background: #eee5de; overflow: hidden; }
 #plate .lims .bar u { display: block; height: 100%; border-radius: inherit; background: var(--q); }
-#plate .lims em { font-style: normal; font-weight: 700; color: var(--q); } #plate .lims em + span { margin-left: calc(6px * var(--k)); }
+#plate .lims em { font-style: normal; font-weight: 700; color: var(--q); } #plate .lims em + span:not(.end), #plate .lims .end + span { margin-left: calc(6px * var(--k)); } #plate .end { font-weight: 600; color: var(--q); }
 #plate .ok { --q: #4f7fd8; } #plate .mid { --q: #d97f1c; } #plate .low { --q: #c0392b; }
 #quota { max-width: calc(236px * var(--k)); text-align: center; line-height: 1.35; margin-top: calc(2px * var(--k)); padding: calc(1px * var(--k)) calc(8px * var(--k));
   border-radius: calc(7px * var(--k)); background: rgba(255,255,255,.8); color: #6b4a3a; font-size: calc(10px * var(--k)); }
@@ -1829,11 +1829,11 @@ function renderQuota() {
 // ---- Claude 会话牌（外壳 ClaudeHud.swift 每秒交一次会话；Windows、Linux 没有）----
 // 牌子就是她脚下那块：上面一行是最要紧的会话，下面一行是额度。鼠标停上去由外壳在她旁边打开面板，点一下跳到那个会话
 let plate = null, plateKinds = null
-const plateLimits = () => plate && charId === 'claude' && !quotaAggregate ? (QuotaBars.of(quota.claude, Date.now() / 1000)?.rows ?? []).filter(r => r.kind === 'bar') : []
-/** view：{ sessions } / null = 关掉。返回牌子在画布上的位置，没显示就是 null */
+const plateLimits = () => plate && charId === 'claude' && !quotaAggregate ? ClaudeSessions.limits(plate.quota, Date.now() / 1000) : []
+/** view：{ sessions, quota } / null = 关掉。返回牌子在画布上的位置，没显示就是 null */
 function setPlate(view) {
   const merged = !!plateLimits().length
-  plate = view && { sessions: ClaudeSessions.sorted(view.sessions, Date.now()) }
+  plate = view && { sessions: ClaudeSessions.sorted(view.sessions), quota: view.quota }
   if (!!plateLimits().length === merged) drawPlate(); else renderQuota()
   if (plate) announce()
   const r = toCanvas($('plate').getBoundingClientRect())
@@ -1857,7 +1857,8 @@ function drawPlate() {
       const bar = node('span', `bar ${r.level}`), fill = node('u', '')
       fill.style.width = r.pct + '%'
       bar.append(fill)
-      return [node('span', '', r.label), bar, node('em', r.level, r.pct + '%')]
+      // 撑不到重置：条换成什么时候用完
+      return r.end ? [node('span', '', r.label), node('em', r.level, r.pct + '%'), node('span', `end ${r.level}`, `${r.endText} 用完`)] : [node('span', '', r.label), bar, node('em', r.level, r.pct + '%')]
     }))
     rows.push(row)
   }
@@ -1868,18 +1869,39 @@ let toldLine = '', toldPid = null, toldTimer = null
 function announce() {
   const before = plateKinds
   plateKinds = new Map(plate.sessions.map(s => [s.pid, s.kind]))
-  if (!before || plate.sessions.length < 2) return
-  const s = plate.sessions.find(s => before.has(s.pid) && before.get(s.pid) !== s.kind &&
-    (s.kind === 'ask' || s.kind === 'bad' || (s.kind === 'done' && (s.pose === 'happy' || s.pose === 'proud'))))   // 你按 Esc 停下的不算干完
-  if (s) tell(s.kind, s)
+  const s = before && plate.sessions.length > 1 && plate.sessions.find(s => before.has(s.pid) && before.get(s.pid) !== s.kind && ['ask', 'bad', 'done'].includes(s.kind))
+  if (s) return tell(s.kind, s)
+  if (!$('bubble').classList.contains('hide')) return   // 下面两样不急，等她没在说话再说
+  // 上下文快满：每个会话说一次，整理过、降下来以后再满会再说
+  const full = plate.sessions.find(s => ClaudeSessions.fullness(s.tokens) === 'low' && !toldFull.has(s.pid))
+  for (const s of plate.sessions) if (ClaudeSessions.fullness(s.tokens) !== 'low') toldFull.delete(s.pid)
+  if (full) { if (tell('full', full)) toldFull.add(full.pid); return }
+  // 额度撑不到重置：一个额度窗口说一次（重启也不重说）
+  const short = plateLimits().find(r => r.end), mark = short && `${short.label}@${Math.round(short.reset / 600)}`
+  if (short && localStorage.getItem('crosspet-quota-told') !== mark && tell('quota', { name: short.endText })) localStorage.setItem('crosspet-quota-told', mark)
 }
+const toldFull = new Set()
 function tell(key, s) {
-  if (tucked || egg || farewellLine !== null || updatingNow) return
-  toldLine = pick(ClaudeSessions.lines(charId, key)).replace('{0}', s?.name) + (s ? ' ›' : '')
+  if (tucked || egg || farewellLine !== null || updatingNow) return false
+  toldLine = pick(ClaudeSessions.lines(charId, key)).replace('{0}', s?.name) + (s?.pid ? ' ›' : '')
   toldPid = s?.pid
   say(toldLine)
   clearTimeout(toldTimer)
   toldTimer = setTimeout(() => { if (bubbleSays(toldLine)) say('') }, s ? 7000 : 3500)
+  return true
+}
+// 外壳每秒交来停下的会话 [{ id, since }]。你按 Esc、在桌面上点拒绝时没有钩子报信，她会一直停在干活、等你的样子，在这里收掉。
+// 正常干完的（Stop）、子任务还在后台报进度的不管；多等 3 秒，钩子可能晚一点点到
+function settleSessions(idle) {
+  const since = new Map(idle.map(s => [s.id, s.since / 1000])), now = Date.now() / 1000
+  const over = (id, s) => s?.pose && !s.child && s.event !== 'Stop' && !['idle', 'sleeping'].includes(s.pose) && since.has(id) && s.ts <= since.get(id) + 1 && now - since.get(id) > 3
+  const rest = s => ({ ...s, pose: 'idle', event: 'SessionEnd' })
+  let cards = false
+  for (const map of Object.values(sessions)) for (const [id, s] of Object.entries(map)) if (over(id, s)) { map[id] = rest(s); cards = true }
+  if (cards) { updateCompanions(); refreshMulti() }
+  const mine = over(charState[charId]?.session, charState[charId])
+  for (const [id, s] of Object.entries(charState)) if (over(s?.session, s)) charState[id] = rest(s)
+  if (mine && !egg && !multi && (pose === 'asking' || !NOT_WORKING.has(pose))) { clearTimeout(thinkTimer); show('idle', true) }
 }
 // 外壳调：鼠标停在面板的某一行 / 点了跳过去 / 在授权卡片上点了允许、拒绝
 function sessionPeek(pid) { const s = plate?.sessions.find(s => s.pid === pid); if (s) tell('peek_' + s.kind) }

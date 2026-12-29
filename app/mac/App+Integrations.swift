@@ -237,6 +237,8 @@ extension App {
                 if (value as? Bool ?? false) != defaults.bool(forKey: "agyQuota") { toggleAntigravityQuota() }
             case "hideHotkey":
                 if let v = value as? String { defaults.set(v, forKey: "hideHotkey"); registerHotKey() }
+            case "sessionKeys":
+                defaults.set(value as? Bool ?? true, forKey: "sessionKeys"); setSessionKey(.jump, claudeHudOn)
             case "language":
                 if let v = value as? String, ["auto", "zh-Hans", "zh-Hant", "en"].contains(v) {
                     defaults.set(v, forKey: "language"); js("setLanguage(\(quote(Lang.current)))"); companionsJS("setLanguage(\(quote(Lang.current)))")

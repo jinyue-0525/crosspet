@@ -105,6 +105,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     var hotKeyRef: EventHotKeyRef?
     var hotKeyHandlerInstalled = false
     var hotkeyFailed = false
+    var sessionKeyRefs: [UInt32: EventHotKeyRef] = [:]
 
     // 菜单栏图标 用的
     var statusItem: NSStatusItem?
@@ -265,6 +266,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         panel.orderFrontRegardless()
         setupStatusItem()
         registerHotKey()
+        setSessionKey(.jump, claudeHudOn)
 
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(appActivated(_:)),

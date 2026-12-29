@@ -84,11 +84,33 @@ final class ClaudeHud: NSResponder, WKNavigationDelegate {
         let h = host
         if let old = fedWeb, old !== h.web { old.evaluateJavaScript("setPlate(null); lookAside(0)", completionHandler: nil) }
         fedWeb = h.web
-        guard let json = Self.json(["sessions": list]) else { return }
+        // 停下的会话（按了 Esc、在桌面上点了拒绝）没有钩子报信：告诉每只桌宠，别还停在干活、等你的样子
+        let idle = list.filter { $0["status"] as? String == "idle" }.map { ["id": $0["id"]!, "since": $0["since"]!] }
+        if let json = Self.json(["idle": idle]) { app.js("settleSessions(\(json).idle)"); app.companionsJS("settleSessions(\(json).idle)") }
+        guard let json = Self.json(["sessions": list, "quota": quota ?? NSNull()]) else { return }
         h.web.evaluateJavaScript("setPlate(\(json))") { [weak self] r, _ in
             self?.plate = (r as? [Double]).map { CGRect(x: $0[0], y: $0[1], width: $0[2], height: $0[3]) }
+            self?.lift(h)
         }
     }
+
+    /// 牌子被程序坞挡住（或伸出屏幕底边）：她往上挪到刚好露出来
+    private func lift(_ h: Host) {
+        guard NSEvent.pressedMouseButtons == 0, let mark = app.plateFrame(h), let floor = h.panel.screen?.visibleFrame.minY, mark.minY < floor else { return }
+        h.panel.setFrame(h.panel.frame.offsetBy(dx: 0, dy: (floor - mark.minY + 2).rounded(.up)), display: true, animate: true)
+    }
+
+    // MARK: 快捷键 ⌃⌥J：去下一个在等你、出错了、干完没看过的会话
+
+    private var jumped: Int?
+    func jumpNext() {
+        let rank = { (s: [String: Any]) -> Int? in s["status"] as? String == "waiting" ? 0 : s["done"] as? String == "bad" ? 1 : s["done"] != nil ? 2 : nil }
+        let due = list.filter { rank($0) != nil }.sorted { (rank($0)!, $0["since"] as? Double ?? 0) < (rank($1)!, $1["since"] as? Double ?? 0) }.compactMap { $0["pid"] as? Int }
+        guard let pid = due.first(where: { $0 != jumped }) ?? due.first else { js("tell('none')"); return }
+        jumped = pid
+        app.jumpToClaude(pid)
+    }
+    func refresh() { readAt = .distantPast }
 
     private func draw() {
         let h = host, at = app.beside(size: NSSize(width: Self.width, height: height), host: h)
@@ -163,7 +185,12 @@ final class ClaudeHud: NSResponder, WKNavigationDelegate {
     private func clicked(_ p: NSPoint) {
         web.evaluateJavaScript("hit(\(at(p)))") { [weak self] r, _ in
             guard let self else { return }
-            if r as? String == "pin" { defaults.set(!defaults.bool(forKey: "hudPinned"), forKey: "hudPinned"); self.draw() }
+            switch r as? String {
+            case "pin": defaults.set(!defaults.bool(forKey: "hudPinned"), forKey: "hudPinned"); self.draw()
+            case "more": self.draw()
+            case "seen": self.source.queue.async { self.source.markSeen(nil) }; self.refresh()
+            default: break
+            }
             if let pid = r as? Int { self.app.jumpToClaude(pid) }
         }
     }
@@ -182,6 +209,7 @@ extension App {
 
     func setClaudeHud(_ on: Bool) {
         defaults.set(on, forKey: "claudeHud")
+        setSessionKey(.jump, on)
         updateClaudeHud()
         pushSettings()
     }
@@ -213,7 +241,9 @@ extension App {
         claudeSessions.queue.async { [weak self] in
             guard let self else { return }
             let ok = self.claudeSessions.jump(pid_t(pid))
+            if ok { self.claudeSessions.markSeen(pid) }
             DispatchQueue.main.async {
+                self.claudeHud?.refresh()
                 self.appLog("跳到 Claude 会话窗口\(ok ? "" : "，没找到")")
                 self.petJS(ok ? "sessionJump()" : "say('没找到这个会话的窗口')")
             }

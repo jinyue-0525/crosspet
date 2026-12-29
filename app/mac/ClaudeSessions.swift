@@ -9,33 +9,75 @@ final class ClaudeSessions {
     private let home = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude", isDirectory: true)
     private var transcripts: [String: String] = [:]                    // 会话 id → 记录文件
     private var usage: [String: (stamp: Date, tokens: Int)] = [:]
+    private var working = Set<String>()                                // 上次看还在干活的
+    private var unseen = defaults.dictionary(forKey: "hudUnseen") as? [String: String] ?? [:]   // 干完了你还没去看的：会话 id → done / bad
+    private var ids: [Int: String] = [:]                               // 进程号 → 会话 id
 
     func list() -> [[String: Any]] {
         let dir = home.appendingPathComponent("sessions").path
-        let doing = poses()
+        let doing = states(), before = unseen
         var out: [[String: Any]] = []
+        ids = [:]
         for name in (try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? [] where name.hasSuffix(".json") {
             guard let d = Self.object(dir + "/" + name), d["kind"] as? String == "interactive",
                   let pid = d["pid"] as? Int, kill(pid_t(pid), 0) == 0,   // 崩掉的会话会留下文件
                   let id = d["sessionId"] as? String else { continue }
             var s: [String: Any] = ["id": id, "pid": pid, "name": d["name"] ?? "", "status": d["status"] ?? "",
                                     "since": d["statusUpdatedAt"] ?? 0, "started": d["startedAt"] ?? 0, "prompted": d["promptedAt"] != nil]
-            if let pose = doing[id] { s["pose"] = pose }
+            if let pose = doing[id]?["pose"] { s["pose"] = pose }
+            ids[pid] = id
+            if d["status"] as? String != "idle" { working.insert(id); unseen[id] = nil }
+            else if working.contains(id) {
+                // 一轮结束时钩子写 Stop；你按 Esc 停下的没有，不算干完。钩子可能晚一点点到，等 3 秒再下结论
+                let last = doing[id], ended = last == nil || last?["child"] as? Bool == true || last?["event"] as? String == "Stop"
+                if !ended, Date().timeIntervalSince1970 - (d["statusUpdatedAt"] as? Double ?? 0) / 1000 < 3 { s["status"] = "busy" } else {
+                    working.remove(id)
+                    if ended, last?["pose"] as? String != "surprised" { unseen[id] = last?["pose"] as? String == "oops" ? "bad" : "done" }
+                }
+            }
+            if let how = unseen[id] { s["done"] = how }
             if let n = tokens(id) { s["tokens"] = n }
             out.append(s)
         }
+        unseen = unseen.filter { ids.values.contains($0.key) }
+        if unseen != before { defaults.set(unseen, forKey: "hudUnseen") }
         return out
     }
 
-    /// 5 小时、本周额度：增强版 mod 写的，没装就没有
-    func quota() -> [String: Any]? { Self.object(stateDir.path + "/claude-quota.json") }
+    /// 看过了（nil = 全部）：不再亮着「干完了」
+    func markSeen(_ pid: Int?) {
+        if let pid { if let id = ids[pid] { unseen[id] = nil } } else { unseen = [:] }
+        defaults.set(unseen, forKey: "hudUnseen")
+    }
 
-    /// 会话用别家模型时记在别的角色名下，所以每个角色的表都看
-    private func poses() -> [String: String] {
-        var out: [String: String] = [:]
+    /// 5 小时、本周额度：增强版 mod 写的，没装就没有。
+    /// 另外带上 at（什么时候的数据）和 trail（最近一个多小时每次变化 { 名字: [[时刻, 剩余]] }），网页据此估什么时候用完
+    func quota() -> [String: Any]? {
+        let path = stateDir.path + "/claude-quota.json"
+        guard var q = Self.object(path), let at = stateModified(at: path)?.timeIntervalSince1970 else { return nil }
+        if at != quotaAt {
+            quotaAt = at
+            for b in q["bars"] as? [[String: Any]] ?? [] {
+                guard let label = b["label"] as? String, let left = b["left"] as? Double else { continue }
+                var points = (trail[label] ?? []).filter { at - $0[0] < 4500 && $0[0] < at }
+                if let last = points.last, left > last[1] + 0.005 { points = [] }   // 额度重置了：重新记
+                trail[label] = points + [[at, left]]
+            }
+            defaults.set(trail, forKey: "quotaTrail")
+        }
+        q["at"] = at
+        q["trail"] = trail
+        return q
+    }
+    private var quotaAt = 0.0
+    private var trail = defaults.dictionary(forKey: "quotaTrail") as? [String: [[Double]]] ?? [:]
+
+    /// 钩子给每个会话记的最后一件事。会话用别家模型时记在别的角色名下，所以每个角色的表都看
+    private func states() -> [String: [String: Any]] {
+        var out: [String: [String: Any]] = [:]
         for name in (try? FileManager.default.contentsOfDirectory(atPath: stateDir.path)) ?? [] where name.hasSuffix("-sessions.json") && !name.hasPrefix(".") {
             for (id, v) in Self.object(stateDir.path + "/" + name) ?? [:] {
-                if let pose = (v as? [String: Any])?["pose"] as? String { out[id] = pose }
+                if let v = v as? [String: Any] { out[id] = v }
             }
         }
         return out

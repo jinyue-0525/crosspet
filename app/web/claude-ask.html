@@ -6,7 +6,7 @@
 <script src="en.js"></script>
 <script src="lang.js"></script>
 <!-- 外壳调 render(view)，按返回的高度设窗口；点了什么用 ask 通道发回（ClaudeAsk.swift）。
-     view：{ id, name, tool, input, count, canJump, left, tail, accent, lang }，null = 没有要点的。工具内容一律按纯文字放 -->
+     view：{ id, name, tool, input, count, canJump, keys, left, tail, accent, lang }，null = 没有要点的。工具内容一律按纯文字放 -->
 <link rel="stylesheet" href="pet-card.css">
 <style>
   :root { --code: #f7efe8; --del: #b3372a; --add: #2a7a47; }
@@ -30,6 +30,7 @@
   .acts { display: flex; gap: 8px; margin-top: 11px; } .acts .gap { flex: 1; }
   .acts button { transition: opacity .15s; }
   button:disabled { opacity: .45; }
+  kbd { margin-left: 7px; font: 500 11px/1 -apple-system, sans-serif; opacity: .65; }
 </style>
 <body>
 <div id="card"></div>
@@ -108,6 +109,9 @@ function place({ left, tail, accent }) {
   document.body.classList.add('open')
 }
 
+/** 快捷键：等于点那个按钮 */
+function press(act) { document.querySelector(`button[data-act=${act}]`)?.click() }
+
 function render(view) {
   const card = document.getElementById('card')
   if (!view) { shown = null; document.body.className = ''; card.replaceChildren(); return 0 }
@@ -129,8 +133,10 @@ function render(view) {
       body.append(...detail(tool, input))
     }
     if (!asks && !plan) {   // 批准计划时还要选接下来用哪种模式，留给终端
-      for (const [act, cls, text] of [['deny', 'no', '拒绝'], ['allow', 'go', '允许']]) {
+      for (const [act, cls, text, key] of [['deny', 'no', '拒绝', '⌃⌥N'], ['allow', 'go', '允许', '⌃⌥Y']]) {
         const b = el('button', cls, text)
+        b.dataset.act = act
+        if (view.keys) b.append(el('kbd', '', key, true))
         b.onclick = () => send(act)
         acts.append(b)
       }

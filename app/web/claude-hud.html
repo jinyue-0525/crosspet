@@ -35,17 +35,21 @@
   .name { overflow: hidden; text-overflow: ellipsis; font-weight: 600; line-height: 20px; }
   .idle .name { font-weight: 400; color: var(--muted); }
   .row .what { color: var(--c); font-size: 12px; font-weight: 600; } .row.idle .what { color: var(--muted); font-weight: 400; } .row .num { text-align: right; }
-  .more { padding: 8px; font-size: 12px; color: var(--muted); }
+  .row .num.mid { color: #b8660f; font-weight: 600; } .row .num.low { color: #c0392b; font-weight: 600; }
+  .more { padding: 8px 8px 8px 24px; border-radius: 9px; font-size: 12px; color: var(--muted); }
+  .warn, .old { padding: 1px 0 4px 52px; font-size: 12px; color: #b8660f; } .old { padding-top: 3px; color: var(--muted); }
+  #seen { margin-left: 8px; padding: 6px 7px; border-radius: 7px; font-size: 12px; color: var(--done); } #seen.off { display: none; }
+  .more.hot, #seen.hot { background: var(--hover); }
 </style>
 <body>
 <div id="card">
-  <div id="head"><b>Claude 会话</b><span id="sum" class="num"></span><div id="pin"><svg viewBox="0 0 16 16"><path d="M5.5 2h5l-.7 4.6 2.2 2.4H4l2.2-2.4zM8 9v5"/></svg></div></div>
+  <div id="head"><b>Claude 会话</b><span id="sum" class="num"></span><span id="seen">全部看过</span><div id="pin"><svg viewBox="0 0 16 16"><path d="M5.5 2h5l-.7 4.6 2.2 2.4H4l2.2-2.4zM8 9v5"/></svg></div></div>
   <div id="quota"></div>
   <div id="list"></div>
 </div>
 <script>
 const MAX = 8
-const { sorted, label, span, clock } = ClaudeSessions
+const { sorted, label, span, clock, limits, fullness } = ClaudeSessions
 const size = n => n < 1000 ? String(n) : n < 999500 ? Math.round(n / 1000) + 'k' : (n / 1e6).toFixed(1) + 'M'
 const $ = id => document.getElementById(id)
 function el(tag, cls, text, raw) {
@@ -56,31 +60,38 @@ function el(tag, cls, text, raw) {
   return e
 }
 
-let mouse = [-1, -1]
+let mouse = [-1, -1], expanded = false   // expanded：闲着的也列出来，面板收起就还原
 function render(view, now = Date.now()) {
   setLanguage(view.lang)
-  const all = sorted(view.sessions, now), count = k => all.filter(s => s.kind === k).length
-  const limits = (QuotaBars.of(view.quota, now / 1000)?.rows ?? []).filter(r => r.kind === 'bar')
-  $('quota').replaceChildren(...limits.map(r => {
+  if (!view.open) expanded = false
+  const all = sorted(view.sessions), count = k => all.filter(s => s.kind === k).length
+  const bars = limits(view.quota, now / 1000)
+  $('quota').replaceChildren(...bars.flatMap(r => {
     const row = el('div', `lim ${r.level}`), bar = el('div', 'bar'), fill = el('i', '')
     fill.style.width = r.pct + '%'
     bar.append(fill)
     row.append(el('b', '', r.label), bar, el('div', 'pct', r.pct + '%'), el('div', 'num', r.when ? `${r.when} 重置` : ''))
-    return row
+    return r.end ? [row, el('div', 'warn', `照这个速度 ${r.endText} 用完`)] : [row]
   }))
+  if (bars.length && now / 1000 - view.quota.at > 900) $('quota').append(el('div', 'old', `${QuotaBars.shortWhen(view.quota.at, now / 1000)} 的数据`))
 
-  const rows = all.slice(0, MAX).map(s => {
+  // 闲着的收成一行，点开再看；全都闲着时直接列
+  const live = all.filter(s => s.kind !== 'idle'), idle = all.length - live.length, fold = live.length > 0 && idle > 1 && !expanded
+  const list = fold ? live : all
+  const rows = list.slice(0, MAX).map(s => {
     const row = el('div', `row ${s.kind}`), on = s.kind === 'work' || s.kind === 'ask', dot = el('i', '')
     row.dataset.pid = s.pid
     dot.style.animationDelay = `-${Date.now() % 1400}ms`   // 每秒重画，按同一个钟走才不会跳回起点
-    row.append(dot, el('div', 'name', s.name, true), el('div', 'what', label(s)), el('div', 'num', s.tokens ? size(s.tokens) : '', true),
+    row.append(dot, el('div', 'name', s.name, true), el('div', 'what', label(s)), el('div', `num ${fullness(s.tokens)}`, s.tokens ? size(s.tokens) : '', true),
       el('div', 'num', on ? clock(now - s.since) : span(now - s.since) + '前', on))
     return row
   })
-  if (all.length > MAX) rows.push(el('div', 'more', `还有 ${all.length - MAX} 个`))
+  if (list.length > MAX) rows.push(el('div', 'more', `还有 ${list.length - MAX} 个`))
+  if (fold) { const more = el('div', 'more', `还有 ${idle} 个闲着 ›`); more.id = 'more'; rows.push(more) }
   if (!all.length) rows.push(el('div', 'more', '没有开着的 Claude 会话'))
   $('list').replaceChildren(...rows)
   $('sum').textContent = count('ask') ? `${count('ask')} 个在等你` : count('work') ? `${count('work')} 个在干活` : ''
+  $('seen').classList.toggle('off', !(count('done') + count('bad')))
   $('pin').classList.toggle('on', view.pinned)
   document.documentElement.style.setProperty('--accent', view.accent)
   document.documentElement.style.setProperty('--tail', view.tail + 'px')
@@ -89,17 +100,18 @@ function render(view, now = Date.now()) {
   return $('card').offsetHeight
 }
 
-const target = (x, y) => document.elementFromPoint(x, y)?.closest('#pin, .row[data-pid]')
-/** 返回鼠标下是什么：'pin' / 会话的 pid / null */
+const target = (x, y) => document.elementFromPoint(x, y)?.closest('#pin, #seen, #more, .row[data-pid]')
+/** 点了什么：'pin' / 'seen' / 'more' / 会话的 pid / null */
 function hit(x, y) {
   const e = target(x, y)
-  return !e ? null : e.id === 'pin' ? 'pin' : Number(e.dataset.pid)
+  if (e?.id === 'more') expanded = true
+  return !e ? null : e.id || Number(e.dataset.pid)
 }
 function hover(x, y) {
   mouse = [x, y]
   const hot = target(x, y)
-  for (const e of document.querySelectorAll('#pin, .row')) e.classList.toggle('hot', e === hot)
-  return hit(x, y)
+  for (const e of document.querySelectorAll('#pin, #seen, #more, .row')) e.classList.toggle('hot', e === hot)
+  return Number(hot?.dataset.pid) || null
 }
 </script>
 </body>

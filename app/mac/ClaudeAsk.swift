@@ -52,6 +52,7 @@ final class ClaudeAsk: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     }
 
     func close() {
+        keys(false)
         listener?.cancel()
         unlink(path)
         requests.forEach { $0.watch.cancel() }
@@ -126,7 +127,7 @@ final class ClaudeAsk: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         guard loaded else { return }
         guard let r = waiting.first, let body = r.body else { panel.orderOut(nil); web.evaluateJavaScript("render(null)", completionHandler: nil); return }
         let view: [String: Any] = ["id": r.id, "name": r.name, "tool": body["tool_name"] ?? "", "input": body["tool_input"] ?? [:],
-                                   "count": waiting.count, "canJump": r.pid != nil, "left": side.left, "tail": side.tail, "accent": side.accent, "lang": Lang.current]
+                                   "count": waiting.count, "canJump": r.pid != nil, "keys": app.sessionKeysOn, "left": side.left, "tail": side.tail, "accent": side.accent, "lang": Lang.current]
         guard let data = try? JSONSerialization.data(withJSONObject: view), let json = String(data: data, encoding: .utf8) else { return }
         web.evaluateJavaScript("render(\(json))") { [weak self] h, _ in
             guard let self, let h = h as? Double, self.waiting.first === r else { return }
@@ -136,6 +137,9 @@ final class ClaudeAsk: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     }
 
     var isShowing: Bool { panel.isVisible }
+    private func keys(_ on: Bool) { app.setSessionKey(.allow, on); app.setSessionKey(.deny, on) }
+    /// 快捷键：等于点那个按钮（卡片刚换上时按钮点不动，快捷键也一样）
+    func press(_ act: String) { web.evaluateJavaScript("press('\(act)')", completionHandler: nil) }
     private var height: CGFloat = 0
     private var side: (left: Bool, tail: CGFloat, accent: String) = (true, 40, "#e8a33d")
 
@@ -143,8 +147,10 @@ final class ClaudeAsk: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     func show() {
         guard !waiting.isEmpty, height > 1, !app.userHidden, !app.hiddenForFullscreen else {
             if panel.isVisible { panel.orderOut(nil); app.petJS("lookAside(0)") }
+            keys(false)
             return
         }
+        keys(!["AskUserQuestion", "ExitPlanMode"].contains(waiting.first?.body?["tool_name"] as? String))
         let host = app.cardHost, at = app.beside(size: NSSize(width: Self.width, height: height), host: host)
         let now = (left: at.left, tail: at.tail, accent: app.accents[host.character] ?? "#e0b48a")
         let fresh = !panel.isVisible
