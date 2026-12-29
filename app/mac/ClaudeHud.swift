@@ -6,7 +6,7 @@ import WebKit
 /// 图钉（hudPinned）：钉住就一直显示全部会话；没钉时只在有会话干活、等你、刚干完时出来
 final class ClaudeHud: NSResponder, WKNavigationDelegate {
     private unowned let app: App
-    private let source = ClaudeSessions()
+    private var source: ClaudeSessions { app.claudeSessions }
     private let panel: NSPanel
     private let glass = NSVisualEffectView()
     private let web = WKWebView()
@@ -135,20 +135,11 @@ final class ClaudeHud: NSResponder, WKNavigationDelegate {
         web.evaluateJavaScript("hit(\(at(p)))") { [weak self] r, _ in
             guard let self else { return }
             if r as? String == "pin" { self.togglePin() }
-            if let pid = r as? Int { self.jump(pid) }
+            if let pid = r as? Int { self.app.jumpToClaude(pid) }
         }
     }
 
-    private func jump(_ pid: Int) {
-        source.queue.async { [weak self] in
-            guard let self else { return }
-            let ok = self.source.jump(pid_t(pid))
-            DispatchQueue.main.async {
-                self.app.appLog("会话条：跳到会话窗口\(ok ? "" : "，没找到")")
-                if !ok { self.app.js("say('没找到这个会话的窗口')") }
-            }
-        }
-    }
+    var frame: NSRect? { panel.isVisible ? panel.frame : nil }
 
     @objc private func togglePin() {
         defaults.set(!defaults.bool(forKey: "hudPinned"), forKey: "hudPinned")
@@ -175,6 +166,17 @@ extension App {
         defaults.set(on, forKey: "claudeHud")
         updateClaudeHud()
         pushSettings()
+    }
+
+    func jumpToClaude(_ pid: Int) {
+        claudeSessions.queue.async { [weak self] in
+            guard let self else { return }
+            let ok = self.claudeSessions.jump(pid_t(pid))
+            DispatchQueue.main.async {
+                self.appLog("跳到 Claude 会话窗口\(ok ? "" : "，没找到")")
+                if !ok { self.js("say('没找到这个会话的窗口')") }
+            }
+        }
     }
 
     /// 每次轮询调一次

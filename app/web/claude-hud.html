@@ -54,12 +54,12 @@ const ORDER = ['ask', 'work', 'bad', 'done', 'idle']
 
 // 忙闲以 Claude Code 自己记的为准，钩子的姿态只用来说「在做什么」：你按 Esc 打断时没有钩子，姿态会停在干活
 function kind(s, now) {
-  if (s.status === 'waiting' || (s.status === 'busy' && s.pose === 'asking')) return 'ask'
+  if (s.status === 'waiting') return 'ask'
   if (s.status !== 'idle') return 'work'   // busy；shell：回答完了，后台命令还在跑
   if (!s.prompted || now - s.since > RECENT) return 'idle'
   return s.pose === 'oops' ? 'bad' : 'done'
 }
-const LABEL = { ask: () => '等你回答', work: s => s.status === 'shell' ? '后台在跑' : DOING[s.pose] || '思考中', bad: () => '出错了', done: () => '干完了', idle: () => '闲着' }
+const LABEL = { ask: () => '等你回答', work: s => s.status === 'shell' ? '后台在跑' : DOING[s.pose] || (s.pose === 'asking' ? '干活中' : '思考中'), bad: () => '出错了', done: () => '干完了', idle: () => '闲着' }
 
 function span(ms) {
   const s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60), h = Math.floor(m / 60)

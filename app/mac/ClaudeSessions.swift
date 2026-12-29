@@ -18,7 +18,7 @@ final class ClaudeSessions {
             guard let d = Self.object(dir + "/" + name), d["kind"] as? String == "interactive",
                   let pid = d["pid"] as? Int, kill(pid_t(pid), 0) == 0,   // 崩掉的会话会留下文件
                   let id = d["sessionId"] as? String else { continue }
-            var s: [String: Any] = ["pid": pid, "name": d["name"] ?? "", "status": d["status"] ?? "",
+            var s: [String: Any] = ["id": id, "pid": pid, "name": d["name"] ?? "", "status": d["status"] ?? "",
                                     "since": d["statusUpdatedAt"] ?? 0, "started": d["startedAt"] ?? 0, "prompted": d["promptedAt"] != nil]
             if let pose = doing[id] { s["pose"] = pose }
             if let n = tokens(id) { s["tokens"] = n }

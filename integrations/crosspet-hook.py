@@ -507,6 +507,32 @@ client = detect_client(source_host)
 ledger_info["client"] = client   # 上面 Grok 可能把宿主换掉了，以这里为准
 
 
+# ---- 在桌面上点允许 / 拒绝（Claude Code 的 PermissionRequest）----
+# 把请求交给桌宠（App 端 ClaudeAsk.swift），等你点完把决定回给 Claude Code。等的时候终端里的授权框照常能点，哪边先点算哪边：
+# 终端先点了，Claude Code 会直接结束这个进程，连接一断桌宠就收起卡片。
+# 走 socket 不走状态目录：谁都能往 /tmp 写文件，那样 AI 跑的命令就能替你点允许；现在决定只能从桌宠那头的连接回来。
+# 桌宠没开、关了这个功能、你点了「去终端」：什么都不回，照常在终端里点
+def ask_on_desktop():
+    import socket
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+            s.connect(str(app_data / "ask.sock"))
+            s.sendall(json.dumps({k: event.get(k) for k in ("session_id", "tool_name", "tool_input")}).encode() + b"\n")
+            return json.loads(b"".join(iter(lambda: s.recv(65536), b"")) or b"null")
+    except (OSError, AttributeError):   # 没在听；Windows 的 Python 没有 AF_UNIX
+        return None
+
+
+asked = None
+if source_host == "claude" and name == "PermissionRequest":
+    # claude -p 这类没人看着的调用不问：平时会直接拒绝，问了就一直等在那里
+    asked = None if os.environ.get("CLAUDE_CODE_ENTRYPOINT", "").startswith("sdk") else ask_on_desktop()
+    if not asked:
+        sys.exit(0)
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": name, "decision": asked}}), flush=True)
+    name = "PermissionResult" if asked["behavior"] == "allow" else "Interrupt"
+
+
 # 从门禁到状态、模型路由、会话卡片写完共用一把宿主锁。只锁 turn_gate 会留下
 # 「工具已获准 → Stop 写完 → 旧工具才替换状态」的窗口。写完会话再关句柄；异常退出也会释放。
 def event_lock(owner: str):
@@ -1053,7 +1079,8 @@ if arg_event and name == "PostToolUse":
 elif name in ("PermissionRequest",):
     pose = "asking"  # 等你授权（Codex、Kimi Code）
 elif name in ("PermissionResult",):
-    pose = "thinking"  # 你点了同意 / 拒绝（Kimi Code）：回去接着干
+    # 你点了同意 / 拒绝（Kimi Code）：回去接着干。在桌面上点了允许：接着演那个工具，跑多久演多久
+    pose = pose_for_tool(tool) if asked else "thinking"
 elif name in ("Elicitation",):
     pose = "asking"  # 等你填信息（Qoder CN）
 elif name in ("ElicitationResult",):

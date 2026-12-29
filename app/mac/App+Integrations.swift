@@ -205,6 +205,8 @@ extension App {
                 let on = value as? Bool ?? true; defaults.set(on, forKey: "showName"); js("setShowName(\(on))")
             case "claudeHud":
                 setClaudeHud(value as? Bool ?? true)
+            case "claudeAsk":
+                defaults.set(value as? Bool ?? true, forKey: "claudeAsk"); updateClaudeAsk()
             case "cardSounds", "taskSound", "askSound":
                 if let on = value as? Bool {
                     defaults.set(on, forKey: key)

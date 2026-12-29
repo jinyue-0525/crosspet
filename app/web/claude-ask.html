@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<title>Claude 授权</title>
+<script src="zh-hant.js"></script>
+<script src="en.js"></script>
+<script src="lang.js"></script>
+<!-- 外壳调 render(view)，按返回的高度设窗口；点了什么用 ask 通道发回（ClaudeAsk.swift）。
+     view：{ id, name, tool, input, count, canJump, lang }，null = 没有要点的。工具内容一律按纯文字放 -->
+<style>
+  :root { color-scheme: light dark; --ink: #2b2522; --muted: #766c66; --line: rgb(0 0 0 / .13); --code: rgb(0 0 0 / .055); --btn: rgb(255 255 255 / .75);
+    --c: #b94f29; --on: #fff; --del: #b3261e; --add: #1d7a43; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #f3ece7; --muted: #aea39c; --line: rgb(255 255 255 / .16); --code: rgb(0 0 0 / .28); --btn: rgb(255 255 255 / .1);
+    --c: #e8845f; --on: #24130c; --del: #ff9b8f; --add: #7ed6a0; } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; overflow: hidden; background: none; }
+  body { font: 13px/1.45 -apple-system, "PingFang SC", sans-serif; color: var(--ink); user-select: none; -webkit-user-select: none; cursor: default; }
+  #card { padding: 13px 14px 12px; }
+  .from { display: flex; gap: 8px; font-size: 11.5px; color: var(--muted); }
+  .from b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  h1 { margin: 2px 0 0; font-size: 15px; line-height: 1.35; font-weight: 650; overflow-wrap: anywhere; }
+  .why { margin-top: 2px; color: var(--muted); overflow-wrap: anywhere; }
+  pre { margin: 9px 0 0; padding: 8px 10px; max-height: 190px; overflow: auto; border-radius: 8px; background: var(--code); font: 12px/1.5 ui-monospace, Menlo, "PingFang SC", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .del { color: var(--del); } .add { color: var(--add); }
+  .q { margin-top: 10px; } .q > b { display: block; font-weight: 600; margin-bottom: 5px; }
+  #body { max-height: 420px; overflow-y: auto; }
+  button { font: inherit; font-weight: 600; color: var(--ink); background: var(--btn); border: 1px solid var(--line); border-radius: 8px; padding: 6px 14px; }
+  button:active:not(:disabled) { transform: scale(.97); }
+  button.go { background: var(--c); border-color: var(--c); color: var(--on); }
+  button.link { background: none; border-color: transparent; color: var(--muted); font-weight: 500; padding: 6px 4px; }
+  .opt { display: block; width: 100%; margin-top: 5px; text-align: left; }
+  .opt small { display: block; font-size: 11.5px; font-weight: 400; color: var(--muted); }
+  .opt.on { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); }
+  .acts { display: flex; gap: 8px; margin-top: 12px; } .acts .gap { flex: 1; }
+  .acts button { transition: opacity .15s; }
+  button:disabled { opacity: .45; }
+</style>
+<div id="card"></div>
+<script>
+const FULL = 6000   // 一段最多放多少字，多出来的写明还有多少
+const GUARD = 600   // 卡片刚换上的这么久里按钮点不动：正要点别处时弹出来，免得误点
+
+const TITLE = { Bash: '想跑一条命令', Monitor: '想跑一条命令', Edit: '想改文件', MultiEdit: '想改文件', Write: '想写文件', NotebookEdit: '想改文件', Read: '想读文件',
+  WebFetch: '想打开网页', WebSearch: '想上网搜', AskUserQuestion: '想问你', ExitPlanMode: '计划写好了，等你看' }
+
+function el(tag, cls, text, raw) {
+  const e = document.createElement(tag)
+  if (cls) e.className = cls
+  if (raw) e.dataset.noLang = ''
+  if (text !== undefined) e.textContent = text
+  return e
+}
+function block(...parts) {
+  const pre = el('pre', '', undefined, true)
+  for (const [cls, text] of parts) {
+    const s = String(text)
+    pre.append(el('div', cls, s.slice(0, FULL)))
+    if (s.length > FULL) { const more = el('div', 'why', `还有 ${s.length - FULL} 个字没显示，去终端看全`); pre.append(more) }
+  }
+  return pre
+}
+
+/** 要放行的到底是什么：认得的工具挑重点放，不认得的把参数原样列出来 */
+function detail(tool, input) {
+  // 剩下的参数也得让你看见：比如 Bash 的 dangerouslyDisableSandbox（不进沙箱）
+  const show = (lines, known) => {
+    const rest = Object.entries(input).filter(([k]) => !known.includes(k)).map(([k, v]) => `${k}: ${JSON.stringify(v)}`)
+    return [block(...lines, ...(rest.length ? [['why', rest.join('\n')]] : []))]
+  }
+  if (tool === 'Bash' || tool === 'Monitor') return show([['', input.command]], ['command', 'description', 'timeout'])
+  if (tool === 'Edit') return show([['', input.file_path], ['del', input.old_string], ['add', input.new_string]], ['file_path', 'old_string', 'new_string'])
+  if (tool === 'Write') return show([['', input.file_path], ['add', input.content]], ['file_path', 'content'])
+  if (tool === 'ExitPlanMode') return [block(['', input.plan ?? ''])]
+  return [block(['', JSON.stringify(input, null, 2)])]
+}
+
+let shown = null
+const send = (act, input) => webkit.messageHandlers.ask.postMessage({ id: shown, act, ...(input && { input }) })
+
+function questions(input, acts) {
+  const picked = input.questions.map(() => new Set())
+  const quick = input.questions.length === 1 && !input.questions[0].multiSelect   // 只有一道单选：点了就交
+  const submit = () => send('allow', { ...input, answers: Object.fromEntries(input.questions.map((q, i) => [q.question, [...picked[i]].join(', ')])) })
+  const go = el('button', 'go', '就选这些')
+  const check = () => { go.disabled = picked.some(p => !p.size) }
+  if (!quick) { go.onclick = submit; acts.append(go); check() }
+  return input.questions.map((q, i) => {
+    const box = el('div', 'q')
+    box.append(el('b', '', q.question, true))
+    for (const o of q.options) {
+      const b = el('button', 'opt', o.label, true)
+      if (o.description) b.append(el('small', '', o.description))
+      b.onclick = () => {
+        if (!q.multiSelect) picked[i].clear()
+        picked[i].has(o.label) ? picked[i].delete(o.label) : picked[i].add(o.label)
+        if (quick) return submit()
+        ;[...box.querySelectorAll('.opt')].forEach((e, n) => e.classList.toggle('on', picked[i].has(q.options[n].label)))
+        check()
+      }
+      box.append(b)
+    }
+    return box
+  })
+}
+
+function render(view) {
+  const card = document.getElementById('card')
+  if (!view) { shown = null; card.replaceChildren(); return 0 }
+  setLanguage(view.lang)
+  if (shown !== view.id) {
+    shown = view.id
+    const { tool, input } = view, asks = tool === 'AskUserQuestion', plan = tool === 'ExitPlanMode'
+    const from = el('div', 'from'), acts = el('div', 'acts'), body = el('div')
+    body.id = 'body'
+    from.append(el('b', '', view.name || 'Claude Code', true), el('span', 'count'))
+    const mcp = /^mcp__(.+?)__(.+)$/.exec(tool)
+    const title = TITLE[tool] ? el('h1', '', TITLE[tool]) : el('h1', '', mcp ? `想用 ${mcp[1]} 的 ${mcp[2]}` : `想用 ${tool}`)
+    if (view.canJump) { const t = el('button', 'link', asks ? '去终端自己写' : '去终端看'); t.onclick = () => send('terminal'); acts.append(t) }
+    acts.append(el('div', 'gap'))
+    if (asks) body.append(...questions(input, acts))
+    else {
+      if (input.description && tool !== 'Agent') body.append(el('div', 'why', input.description, true))
+      body.append(...detail(tool, input))
+    }
+    if (!asks && !plan) {   // 批准计划时还要选接下来用哪种模式，留给终端
+      for (const [act, cls, text] of [['deny', '', '拒绝'], ['allow', 'go', '允许']]) {
+        const b = el('button', cls, text)
+        b.onclick = () => send(act)
+        acts.append(b)
+      }
+    }
+    card.replaceChildren(from, title, body, acts)
+    const off = [...card.querySelectorAll('button')].filter(b => !b.disabled), id = view.id
+    off.forEach(b => { b.disabled = true })
+    setTimeout(() => { if (shown === id) off.forEach(b => { b.disabled = false }) }, GUARD)
+  }
+  card.querySelector('.count').textContent = view.count > 1 ? `还有 ${view.count - 1} 个在等` : ''
+  return card.offsetHeight
+}
+</script>
+</html>
