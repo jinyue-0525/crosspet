@@ -4113,7 +4113,7 @@ setInterval(() => {
     Array.isArray(v)&&v.length<=64&&v.every(x=>typeof x==='string'&&hasPose(x))).poses || pool
   if (!actions.length) return
   const a = pick(actions)
-  if (!TRANSIENT[a]) TRANSIENT[a] = 4000
+  if (!TRANSIENT[a]) TRANSIENT[a] = 8000
   show(a, true)
 }, 20000)
 

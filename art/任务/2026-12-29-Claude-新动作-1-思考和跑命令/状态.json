@@ -1,0 +1,89 @@
+{
+ "about": "thinking-5：thinking-5 · 思考（对着书页咬笔）；thinking-6：thinking-6 · 思考（理一团毛线）；thinking-7：thinking-7 · 思考（靠着书堆望天）；thinking-8：thinking-8 · 思考（拼拼图）；thinking-9：thinking-9 · 思考（书顶在头上）；thinking-10：thinking-10 · 思考（握拳敲掌心）；running-5：running-5 · 跑命令（吹哨指挥）；running-6：running-6 · 跑命令（拉操纵杆）；running-7：running-7 · 跑命令（看怀表计时）；running-8：running-8 · 跑命令（上发条小机器人）；running-9：running-9 · 跑命令（扳手拧螺丝）；running-10：running-10 · 跑命令（指挥棒）",
+ "items": [
+  {
+   "char": "claude",
+   "pose": "thinking-5",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "thinking-6",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "thinking-7",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "thinking-8",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "thinking-9",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "thinking-10",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "running-5",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "running-6",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "running-7",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "running-8",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "running-9",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "running-10",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  }
+ ]
+}

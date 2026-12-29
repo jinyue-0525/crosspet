@@ -25,6 +25,15 @@ Keep exactly:
 How she shows emotion: through the book (hugging it, hiding behind it, reading it) and small, soft expressions. Never wild or loud.
 ```
 
+## 易错点
+
+```text
+- The orange daisy hair flower with the black striped ribbon and white tassel is on the viewer's RIGHT side only.
+- Exactly two arms and two hands, five fingers each; every prop is really held by a hand, clamped under an arm or resting on her.
+- Her own dark brown book has one orange flower emblem on the cover; other books are clearly different.
+- Boots are dark brown; the dress keeps its orange and black front panels and the black waist sash in every pose.
+```
+
 ## 动作
 
 每行「- 姿态: 动作」。没写的姿态用 art/姿态/ 里的默认动作；皮肤没写的用「基于」那个角色的。

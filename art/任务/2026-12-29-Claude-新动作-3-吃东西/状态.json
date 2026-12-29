@@ -1,0 +1,61 @@
+{
+ "about": "eat_cake：eat_cake · 吃草莓蛋糕；eat_icecream：eat_icecream · 吃冰淇淋；eat_tanghulu：eat_tanghulu · 吃糖葫芦；eat_watermelon：eat_watermelon · 吃西瓜；eat_noodles：eat_noodles · 吃面；eat_hotpot：eat_hotpot · 涮火锅；eat_macaron：eat_macaron · 挑马卡龙；eat_sneak：eat_sneak · 偷吃饼干被发现",
+ "items": [
+  {
+   "char": "claude",
+   "pose": "eat_cake",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "eat_icecream",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "eat_tanghulu",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "eat_watermelon",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "eat_noodles",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "eat_hotpot",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "eat_macaron",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  },
+  {
+   "char": "claude",
+   "pose": "eat_sneak",
+   "state": "待画",
+   "notes": [],
+   "checks": []
+  }
+ ]
+}
