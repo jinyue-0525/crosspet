@@ -243,6 +243,139 @@
     "workRedhot": [
       "你晃了本小姐一路！！",
       "活干完了，但我超级生气！！"
+    ],
+    "tea": [
+      "水温要刚好，急不得",
+      "……多泡了一杯，便宜你了"
+    ],
+    "tidy_books": [
+      "谁放歪的？站出来",
+      "差一点也不行，重排"
+    ],
+    "watering": [
+      "喝慢点，又没人跟你抢",
+      "才、才没有在跟花说话"
+    ],
+    "bookmark": [
+      "哼，做得还不错嘛",
+      "这枚不送人……你也不行"
+    ],
+    "deepthink": [
+      "别出声，这步很关键",
+      "哼，难得碰上像样的题",
+      "等着，本小姐快想通了"
+    ],
+    "play_violin": [
+      "站好，听完再鼓掌",
+      "只拉一曲，不许点歌"
+    ],
+    "play_music_box": [
+      "嘘……听它转完",
+      "才不是小孩子的玩具"
+    ],
+    "play_cube": [
+      "就差一面了，别吵！",
+      "它、它自己转乱的"
+    ],
+    "play_bubbles": [
+      "不许戳！这个是我的",
+      "哼，吹得圆吧？"
+    ],
+    "play_balloon": [
+      "呼——还、还能更大",
+      "不许在旁边吓我！"
+    ],
+    "play_kite": [
+      "起风了，看本小姐的",
+      "线在我手里，飞不走"
+    ],
+    "play_cards": [
+      "抽一张，别让我看见",
+      "你那张？早就知道了"
+    ],
+    "play_cat": [
+      "过来……我命令你过来",
+      "才没有在学猫叫！喵"
+    ],
+    "play_juggle": [
+      "别、别跟我说话！",
+      "头上这个也算计划内"
+    ],
+    "play_shuttlecock": [
+      "九十八、九十九……",
+      "都怪你，数到哪了？"
+    ],
+    "play_horse": [
+      "驾！……看什么看",
+      "这是名驹，不是木头"
+    ],
+    "play_paperplane": [
+      "目标：你的额头",
+      "飞歪了算风的错"
+    ],
+    "eat_cake": [
+      "草莓最后吃，这是规矩",
+      "……就分你一口哦"
+    ],
+    "eat_icecream": [
+      "啊、要滴下来了！",
+      "化得这么快，太失礼了"
+    ],
+    "eat_tanghulu": [
+      "唔、唔要看我吃！",
+      "酸的……再来一颗"
+    ],
+    "eat_watermelon": [
+      "正中间那块归本小姐",
+      "籽？你没看见，对吧"
+    ],
+    "eat_noodles": [
+      "吸溜……你没听见",
+      "吃面不许跟我说话"
+    ],
+    "eat_hotpot": [
+      "那片肉是我的！放下",
+      "再涮三秒，不许抢"
+    ],
+    "eat_macaron": [
+      "嗯……勉强及格",
+      "这颗最好看，留给……我"
+    ],
+    "eat_sneak": [
+      "我、我只是在试毒！",
+      "你什么都没看到，懂？"
+    ],
+    "act_mirror": [
+      "嗯，今天也无可挑剔",
+      "看我？排队"
+    ],
+    "act_comb": [
+      "长头发很麻烦的，懂吗",
+      "想帮忙？……轻一点"
+    ],
+    "act_umbrella": [
+      "晒黑了你赔吗",
+      "伞下……还能站一个人"
+    ],
+    "act_letter": [
+      "写给谁？要你管",
+      "盖好了，不许偷拆"
+    ],
+    "act_knit": [
+      "织给谁？反正不是你",
+      "漏了一针……是花样！"
+    ],
+    "act_butterfly": [
+      "嘘……别动，也别呼吸",
+      "它倒是挺有眼光"
+    ],
+    "act_doze_wake": [
+      "没睡！我在闭目养神",
+      "口水？那是茶！"
+    ],
+    "act_headphones": [
+      "听不见听不见～",
+      "……你刚才夸我了？"
     ]
   },
   "glyph": {
@@ -253,7 +386,35 @@
     "tea",
     "tidy_books",
     "watering",
-    "bookmark"
+    "bookmark",
+    "play_violin",
+    "play_music_box",
+    "play_cube",
+    "play_bubbles",
+    "play_balloon",
+    "play_kite",
+    "play_cards",
+    "play_cat",
+    "play_juggle",
+    "play_shuttlecock",
+    "play_horse",
+    "play_paperplane",
+    "eat_cake",
+    "eat_icecream",
+    "eat_tanghulu",
+    "eat_watermelon",
+    "eat_noodles",
+    "eat_hotpot",
+    "eat_macaron",
+    "eat_sneak",
+    "act_mirror",
+    "act_comb",
+    "act_umbrella",
+    "act_letter",
+    "act_knit",
+    "act_butterfly",
+    "act_doze_wake",
+    "act_headphones"
   ],
   "longThink": {
     "after": 20,

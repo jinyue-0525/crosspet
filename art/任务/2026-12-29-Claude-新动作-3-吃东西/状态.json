@@ -4,58 +4,106 @@
   {
    "char": "claude",
    "pose": "eat_cake",
-   "state": "待画",
+   "state": "已导入",
    "notes": [],
-   "checks": []
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 1
   },
   {
    "char": "claude",
    "pose": "eat_icecream",
-   "state": "待画",
+   "state": "已导入",
    "notes": [],
-   "checks": []
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 1
   },
   {
    "char": "claude",
    "pose": "eat_tanghulu",
-   "state": "待画",
+   "state": "已导入",
    "notes": [],
-   "checks": []
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 1
   },
   {
    "char": "claude",
    "pose": "eat_watermelon",
-   "state": "待画",
+   "state": "已导入",
    "notes": [],
-   "checks": []
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 1
   },
   {
    "char": "claude",
    "pose": "eat_noodles",
-   "state": "待画",
+   "state": "已导入",
    "notes": [],
-   "checks": []
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 1
   },
   {
    "char": "claude",
    "pose": "eat_hotpot",
-   "state": "待画",
+   "state": "已导入",
    "notes": [],
-   "checks": []
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 1
   },
   {
    "char": "claude",
    "pose": "eat_macaron",
-   "state": "待画",
+   "state": "已导入",
    "notes": [],
-   "checks": []
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 1
   },
   {
    "char": "claude",
    "pose": "eat_sneak",
-   "state": "待画",
+   "state": "已导入",
    "notes": [],
-   "checks": []
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 1
   }
  ]
 }
