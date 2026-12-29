@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<title>Claude 会话条</title>
+<script src="zh-hant.js"></script>
+<script src="en.js"></script>
+<script src="lang.js"></script>
+<!-- 外壳每秒调 render(view)，按返回的高度设窗口；鼠标由外壳转来：hover(x, y)、hit(x, y)。
+     view：{ sessions: [{ pid, name, status, since, started, prompted, pose, tokens }], pinned, lang }（ClaudeSessions.swift） -->
+<style>
+  :root { color-scheme: light dark; --ink: #2b2522; --muted: #7a716b; --chip: rgb(0 0 0 / .07); --hover: rgb(0 0 0 / .06);
+    --work: #c4562f; --ask: #a86400; --done: #23824a; --bad: #c0392b; --idle: #a39a94; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #f3ece7; --muted: #aaa099; --chip: rgb(255 255 255 / .11); --hover: rgb(255 255 255 / .09);
+    --work: #f0906c; --ask: #f0b94a; --done: #6fce94; --bad: #f08a7c; --idle: #857c76; } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; overflow: hidden; background: none; }
+  body { font: 13px/1 -apple-system, "PingFang SC", sans-serif; color: var(--ink); user-select: none; -webkit-user-select: none; }
+  #list { padding: 5px; }
+  .row { display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 28px 0 8px; border-radius: 8px; white-space: nowrap; --c: var(--idle); }
+  .row.hot { background: var(--hover); }
+  .row.work { --c: var(--work); } .row.ask { --c: var(--ask); } .row.done { --c: var(--done); } .row.bad { --c: var(--bad); }
+  .mark { flex: none; width: 16px; height: 16px; color: var(--c); }
+  .mark svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .work .mark svg { animation: spin 5s linear infinite; }
+  .ask .mark { animation: beat 1.1s ease-in-out infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes beat { 50% { transform: scale(1.25); } }
+  @media (prefers-reduced-motion: reduce) { .mark, .mark svg { animation: none !important; } }
+  .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; line-height: 20px; }
+  .idle .name { font-weight: 500; color: var(--muted); }
+  .chip { flex: none; padding: 4px 6px; border-radius: 5px; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; background: var(--chip); color: var(--muted); }
+  .what { color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); }
+  .time { flex: none; min-width: 46px; text-align: right; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .more { height: 22px; padding: 4px 8px 0; font-size: 11px; color: var(--muted); }
+  #pin { position: absolute; right: 7px; top: 9px; width: 22px; height: 22px; padding: 4px; border-radius: 6px; color: var(--muted); }
+  #pin.hot { background: var(--hover); }
+  #pin svg { display: block; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; transform: rotate(40deg); }
+  #pin.on { color: var(--work); } #pin.on svg { fill: currentColor; transform: none; }
+</style>
+<div id="list"></div>
+<div id="pin"><svg viewBox="0 0 16 16"><path d="M5.5 2h5l-.7 4.6 2.2 2.4H4l2.2-2.4zM8 9v5"/></svg></div>
+<script>
+const RECENT = 10 * 60e3   // 干完多久以内还算「刚干完」
+const MAX = 8
+const DOING = { reading: '读文件', writing: '写代码', running: '跑命令', searching: '查资料', drawing: '画图', delegating: '派子任务', compacting: '整理上下文' }
+const ICON = {
+  work: '<path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3M3.4 3.4l2.1 2.1M10.5 10.5l2.1 2.1M12.6 3.4l-2.1 2.1M5.5 10.5l-2.1 2.1"/>',
+  ask: '<path d="M5.4 5.6a2.7 2.7 0 1 1 4 2.4C8.4 8.6 8 9 8 10M8 13.2v.01"/>',
+  done: '<path d="M3 8.5l3.3 3.3L13 4.8"/>',
+  bad: '<path d="M4 4l8 8M12 4l-8 8"/>',
+  idle: '<circle cx="8" cy="8" r="2.5"/>',
+}
+const ORDER = ['ask', 'work', 'bad', 'done', 'idle']
+
+// 忙闲以 Claude Code 自己记的为准，钩子的姿态只用来说「在做什么」：你按 Esc 打断时没有钩子，姿态会停在干活
+function kind(s, now) {
+  if (s.status === 'waiting' || (s.status === 'busy' && s.pose === 'asking')) return 'ask'
+  if (s.status !== 'idle') return 'work'   // busy；shell：回答完了，后台命令还在跑
+  if (!s.prompted || now - s.since > RECENT) return 'idle'
+  return s.pose === 'oops' ? 'bad' : 'done'
+}
+const LABEL = { ask: () => '等你回答', work: s => s.status === 'shell' ? '后台在跑' : DOING[s.pose] || '思考中', bad: () => '出错了', done: () => '干完了', idle: () => '闲着' }
+
+function span(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60), h = Math.floor(m / 60)
+  return s < 60 ? `${s} 秒` : m < 60 ? `${m} 分钟` : h < 24 ? `${h} 小时` : `${Math.floor(h / 24)} 天`
+}
+const clock = ms => { const s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60) % 60, h = Math.floor(s / 3600), p = n => String(n).padStart(2, '0')
+  return h ? `${h}:${p(m)}:${p(s % 60)}` : `${m}:${p(s % 60)}` }
+const size = n => n < 1000 ? String(n) : n < 999500 ? Math.round(n / 1000) + 'k' : (n / 1e6).toFixed(1) + 'M'
+
+function el(cls, text, raw) {
+  const e = document.createElement('div')
+  e.className = cls
+  if (raw) e.dataset.noLang = ''
+  if (text !== undefined) e.textContent = text
+  return e
+}
+
+let mouse = [-1, -1]
+function render(view, now = Date.now()) {
+  setLanguage(view.lang)
+  const all = view.sessions.map(s => ({ ...s, kind: kind(s, now) }))
+    .filter(s => view.pinned || s.kind !== 'idle')
+    .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.started - b.started)
+  const rows = all.slice(0, MAX).map(s => {
+    const row = el(`row ${s.kind}`), mark = el('mark')
+    row.dataset.pid = s.pid
+    mark.innerHTML = `<svg viewBox="0 0 16 16">${ICON[s.kind]}</svg>`
+    // 所有转着的图标按同一个钟走：每秒重画一次也不会跳回起点
+    mark.firstChild.style.animationDelay = `-${now % 5000}ms`
+    mark.style.animationDelay = `-${now % 1100}ms`
+    row.append(mark, el('name', s.name, true), el('chip what', LABEL[s.kind](s)))
+    if (s.tokens) row.append(el('chip', size(s.tokens), true))
+    row.append(s.kind === 'work' || s.kind === 'ask' ? el('time', clock(now - s.since), true) : el('time', span(now - s.since) + '前'))
+    return row
+  })
+  if (all.length > MAX) rows.push(el('more', `还有 ${all.length - MAX} 个`))
+  if (!rows.length && view.pinned) rows.push(el('row idle', '没有开着的 Claude 会话'))
+  document.getElementById('list').replaceChildren(...rows)
+  document.getElementById('pin').classList.toggle('on', view.pinned)
+  hover(...mouse)
+  return { rows: rows.length, h: document.getElementById('list').offsetHeight }
+}
+
+const target = (x, y) => document.elementFromPoint(x, y)?.closest('#pin, .row[data-pid]')
+function hover(x, y) {
+  mouse = [x, y]
+  const hot = target(x, y)
+  for (const e of document.querySelectorAll('#pin, .row')) e.classList.toggle('hot', e === hot)
+}
+function hit(x, y) {
+  const e = target(x, y)
+  return !e ? null : e.id === 'pin' ? 'pin' : Number(e.dataset.pid)
+}
+</script>
+</html>
