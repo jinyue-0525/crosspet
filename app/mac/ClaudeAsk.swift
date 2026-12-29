@@ -44,18 +44,17 @@ final class ClaudeAsk: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = app.panel.collectionBehavior
-        let glass = NSVisualEffectView()
-        glass.material = .popover
-        glass.state = .active
-        glass.wantsLayer = true
-        glass.layer?.cornerRadius = 14
-        glass.layer?.masksToBounds = true
-        panel.contentView = glass
+        let back = NSView()
+        back.wantsLayer = true
+        back.layer?.backgroundColor = .black
+        back.layer?.cornerRadius = 20
+        back.layer?.masksToBounds = true
+        panel.contentView = back
         web.setValue(false, forKey: "drawsBackground")
         web.navigationDelegate = self
-        web.frame = glass.bounds
+        web.frame = back.bounds
         web.autoresizingMask = [.width, .height]
-        glass.addSubview(web)
+        back.addSubview(web)
         web.loadFileURL(app.root.appendingPathComponent("web/claude-ask.html"), allowingReadAccessTo: app.root)
         listen()
     }
@@ -144,6 +143,8 @@ final class ClaudeAsk: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
             self.show()
         }
     }
+
+    var isShowing: Bool { panel.isVisible }
 
     /// 每次轮询也调一次：跟着桌宠走，她藏起来时一起藏（请求留着，终端里照常能点）
     func show() {

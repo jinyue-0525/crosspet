@@ -8,23 +8,22 @@
 <!-- 外壳调 render(view)，按返回的高度设窗口；点了什么用 ask 通道发回（ClaudeAsk.swift）。
      view：{ id, name, tool, input, count, canJump, lang }，null = 没有要点的。工具内容一律按纯文字放 -->
 <style>
-  :root { color-scheme: light dark; --ink: #2b2522; --muted: #766c66; --line: rgb(0 0 0 / .13); --code: rgb(0 0 0 / .055); --btn: rgb(255 255 255 / .75);
-    --c: #b94f29; --on: #fff; --del: #b3261e; --add: #1d7a43; }
-  @media (prefers-color-scheme: dark) { :root { --ink: #f3ece7; --muted: #aea39c; --line: rgb(255 255 255 / .16); --code: rgb(0 0 0 / .28); --btn: rgb(255 255 255 / .1);
-    --c: #e8845f; --on: #24130c; --del: #ff9b8f; --add: #7ed6a0; } }
+  :root { color-scheme: dark; --ink: #f6f4f2; --muted: rgb(255 255 255 / .6); --line: rgb(255 255 255 / .16); --code: #1c1c1e; --btn: rgb(255 255 255 / .1);
+    --c: #3ddc84; --on: #04240f; --del: #ff8a80; --add: #7ee2a8; --name: #ff8f66; }
   * { box-sizing: border-box; }
   html, body { margin: 0; overflow: hidden; background: none; }
   body { font: 13px/1.45 -apple-system, "PingFang SC", sans-serif; color: var(--ink); user-select: none; -webkit-user-select: none; cursor: default; }
-  #card { padding: 13px 14px 12px; }
+  #card { padding: 15px 16px 14px; }
   .from { display: flex; gap: 8px; font-size: 11.5px; color: var(--muted); }
-  .from b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .from b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--name); }
   h1 { margin: 2px 0 0; font-size: 15px; line-height: 1.35; font-weight: 650; overflow-wrap: anywhere; }
   .why { margin-top: 2px; color: var(--muted); overflow-wrap: anywhere; }
-  pre { margin: 9px 0 0; padding: 8px 10px; max-height: 190px; overflow: auto; border-radius: 8px; background: var(--code); font: 12px/1.5 ui-monospace, Menlo, "PingFang SC", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  pre { margin: 9px 0 0; padding: 8px 10px; max-height: 190px; overflow: auto; border-radius: 10px; background: var(--code); font: 12px/1.5 ui-monospace, Menlo, "PingFang SC", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
   .del { color: var(--del); } .add { color: var(--add); }
   .q { margin-top: 10px; } .q > b { display: block; font-weight: 600; margin-bottom: 5px; }
   #body { max-height: 420px; overflow-y: auto; }
   button { font: inherit; font-weight: 600; color: var(--ink); background: var(--btn); border: 1px solid var(--line); border-radius: 8px; padding: 6px 14px; }
+  button.no { background: rgb(255 93 82 / .14); border-color: rgb(255 93 82 / .45); color: var(--del); }
   button:active:not(:disabled) { transform: scale(.97); }
   button.go { background: var(--c); border-color: var(--c); color: var(--on); }
   button.link { background: none; border-color: transparent; color: var(--muted); font-weight: 500; padding: 6px 4px; }
@@ -123,7 +122,7 @@ function render(view) {
       body.append(...detail(tool, input))
     }
     if (!asks && !plan) {   // 批准计划时还要选接下来用哪种模式，留给终端
-      for (const [act, cls, text] of [['deny', '', '拒绝'], ['allow', 'go', '允许']]) {
+      for (const [act, cls, text] of [['deny', 'no', '拒绝'], ['allow', 'go', '允许']]) {
         const b = el('button', cls, text)
         b.onclick = () => send(act)
         acts.append(b)
