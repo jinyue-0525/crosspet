@@ -114,7 +114,7 @@ class CrossPetApp(
     AGY_CLASSES = frozenset({"antigravity", "antigravity ide", "google-antigravity", "google-antigrav", "agy"})
     INTEGRATION_TARGETS = [
         ("claude-mod", "Claude Code 增强版 mod", "能显示额度；终端里要 2.1.287 以上，桌面 App 2.1.286 以上"),
-        ("claude-hooks", "Claude Code 标准钩子", "所有版本可用，不显示额度；和增强版二选一"),
+        ("claude-hooks", "Claude Code 标准钩子", "所有版本可用；想看额度，把增强版也装上"),
         ("codex", "Codex", "接入后要在 Codex 里用 /hooks 信任一次"),
         ("deepseek", "DeepSeek Harness", "工作状态 + 余额；完全退出再打开 Harness 生效"),
         ("antigravity", "Antigravity", "桌面版和命令行都有效"),

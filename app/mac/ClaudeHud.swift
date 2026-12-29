@@ -12,7 +12,7 @@ final class ClaudeHud: NSResponder, WKNavigationDelegate {
     private let drag = DragView()
     private var loaded = false, busy = false, dragging = false
     private var rows = 0, readAt = Date.distantPast
-    private var list: [[String: Any]] = []
+    private var list: [[String: Any]] = [], quota: [String: Any]?
     private static let margin: CGFloat = 14   // 四周留给光圈的边（claude-hud.html 里也是 14）
     private var pill = NSSize(width: 200, height: 44), full = NSSize(width: 340, height: 44)
     private var hovering = false, leftAt = Date.distantPast
@@ -73,14 +73,15 @@ final class ClaudeHud: NSResponder, WKNavigationDelegate {
         busy = true
         readAt = Date()
         source.queue.async { [weak self] in
-            guard let list = self?.source.list() else { return }
-            DispatchQueue.main.async { self?.busy = false; self?.list = list; self?.draw() }
+            guard let source = self?.source else { return }
+            let list = source.list(), quota = source.quota()
+            DispatchQueue.main.async { self?.busy = false; self?.list = list; self?.quota = quota; self?.draw() }
         }
     }
 
     private func draw() {
         let spot = spot()
-        let view: [String: Any] = ["sessions": list, "pinned": defaults.bool(forKey: "hudPinned"), "open": open, "align": spot.align, "up": spot.up, "lang": Lang.current]
+        let view: [String: Any] = ["sessions": list, "quota": quota ?? NSNull(), "pinned": defaults.bool(forKey: "hudPinned"), "open": open, "align": spot.align, "up": spot.up, "lang": Lang.current]
         guard loaded, let data = try? JSONSerialization.data(withJSONObject: view), let json = String(data: data, encoding: .utf8) else { return }
         web.evaluateJavaScript("render(\(json))") { [weak self] r, _ in
             guard let self, let d = r as? [String: Any], let n = d["rows"] as? Int, let p = d["pill"] as? [Double], let f = d["panel"] as? [Double] else { return }

@@ -27,6 +27,9 @@ final class ClaudeSessions {
         return out
     }
 
+    /// 5 小时、本周额度：增强版 mod 写的，没装就没有
+    func quota() -> [String: Any]? { Self.object(stateDir.path + "/claude-quota.json") }
+
     /// 会话用别家模型时记在别的角色名下，所以每个角色的表都看
     private func poses() -> [String: String] {
         var out: [String: String] = [:]

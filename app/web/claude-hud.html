@@ -5,9 +5,11 @@
 <script src="zh-hant.js"></script>
 <script src="en.js"></script>
 <script src="lang.js"></script>
+<script src="quota-aggregate.js"></script>
+<script src="quota-bars.js"></script>
 <!-- 平时收成一颗黑胶囊（最要紧的那个会话 + 其他会话的色点），鼠标移上去或钉住时展开成面板。外圈的光：一个会话一段颜色。
      外壳每秒调 render(view)，按返回的大小设窗口；鼠标由外壳转来：hover(x, y)、hit(x, y)。样子参考了 Agent HUD（agenthud.app，Apache-2.0），代码是自己写的。
-     view：{ sessions: [{ pid, name, status, since, started, prompted, pose, tokens }], pinned, open, align: left / center / right, up, lang }（ClaudeHud.swift） -->
+     view：{ sessions: [{ pid, name, status, since, started, prompted, pose, tokens }], quota: claude-quota.json 原样 / null, pinned, open, align: left / center / right, up, lang }（ClaudeHud.swift） -->
 <style>
   :root { color-scheme: dark; --ink: #f6f4f2; --muted: rgb(255 255 255 / .56); --line: rgb(255 255 255 / .1);
     --work: #ff8f66; --ask: #ffd23f; --done: #3ddc84; --bad: #ff5d52; --idle: #8b8785; }
@@ -33,7 +35,7 @@
   .left #pill, .left #panel { left: 0; translate: none; } .right #pill, .right #panel { left: auto; right: 0; translate: none; }
   .open #pill, body:not(.open) #panel { opacity: 0; }
 
-  #pill { display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 16px 0 6px; white-space: nowrap; }
+  #pill { display: flex; align-items: center; gap: 9px; height: 44px; max-width: 340px; padding: 0 16px 0 6px; white-space: nowrap; }
   #face { position: relative; width: 32px; height: 32px; }
   #face i { position: absolute; inset: 4px; border-radius: 50%; background: #3a2a24 url(../characters/claude/avatar.webp) -4px -17px / 43px; }
   .ring { display: block; width: 100%; height: 100%; fill: none; stroke-width: 2.5; stroke-linecap: round; }
@@ -42,11 +44,20 @@
   .ask .ring { animation: beat 1.1s ease-in-out infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   @keyframes beat { 50% { opacity: .35; } }
-  #pill b { max-width: 130px; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 600; line-height: 20px; }
+  #pill > * { flex: none; } #pill b { flex: 0 1 auto; min-width: 0; max-width: 130px; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 600; line-height: 20px; }
   .what { color: var(--c); font-weight: 600; }
   .num { color: var(--muted); font-variant-numeric: tabular-nums; }
   #others { display: flex; gap: 5px; } #others:empty { display: none; }
   #others i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+
+  .ok { --q: #3ddc84; } .mid { --q: #ffd23f; } .low { --q: #ff5d52; }
+  #left { display: flex; align-items: center; gap: 6px; padding-left: 10px; border-left: 1px solid var(--line); color: var(--q); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #left:empty, #quota:empty { display: none; }
+  #left .ring { width: 15px; height: 15px; stroke-width: 5; transform: rotate(-90deg); animation: none; } #left .arc { stroke: var(--q); }
+  #quota { margin: 2px 8px 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .lim { display: grid; grid-template-columns: 62px 1fr 62px 78px; align-items: center; gap: 9px; height: 26px; font-size: 12px; white-space: nowrap; }
+  .lim b { font-size: 13px; font-weight: 600; } .lim .pct { color: var(--q); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; } .lim .num { text-align: right; }
+  .bar { height: 4px; border-radius: 2px; background: rgb(255 255 255 / .16); overflow: hidden; } .bar i { display: block; height: 100%; border-radius: 2px; background: var(--q); }
 
   #panel { width: 340px; padding: 12px 8px 8px; }
   #head { display: flex; align-items: center; height: 24px; padding: 0 4px 0 8px; margin-bottom: 4px; }
@@ -67,9 +78,10 @@
   <div id="glow"></div><div id="rim"></div>
   <div id="body">
     <div id="pill"><div id="face"><svg class="ring" viewBox="0 0 36 36"><circle class="track" cx="18" cy="18" r="16"/><circle class="arc" pathLength="100" cx="18" cy="18" r="16"/></svg><i></i></div>
-      <b data-no-lang></b><span class="what"></span><span class="num" data-no-lang></span><div id="others"></div></div>
+      <b data-no-lang></b><span class="what"></span><span class="num" data-no-lang></span><div id="others"></div><div id="left" data-no-lang></div></div>
     <div id="panel">
       <div id="head"><b>Claude 会话</b><span id="sum" class="num"></span><div id="pin"><svg viewBox="0 0 16 16"><path d="M5.5 2h5l-.7 4.6 2.2 2.4H4l2.2-2.4zM8 9v5"/></svg></div></div>
+      <div id="quota"></div>
       <div id="list"></div>
     </div>
   </div>
@@ -122,8 +134,25 @@ function render(view, now = Date.now()) {
     pill.querySelector('b').textContent = top.name
     pill.querySelector('.what').textContent = Lang.t(LABEL[top.kind](top))   // 先译好再量宽度
     pill.querySelector('.num').textContent = top.kind === 'work' || top.kind === 'ask' ? clock(now - top.since) : ''
-    $('others').replaceChildren(...live.slice(1, MAX).map(s => { const i = document.createElement('i'); i.className = s.kind; return i }))
+    $('others').replaceChildren(...live.slice(1, 5).map(s => { const i = document.createElement('i'); i.className = s.kind; return i }))
   }
+
+  // 额度：面板里一个窗口一条，胶囊上只放剩得最少的那个
+  const limits = (QuotaBars.of(view.quota, now / 1000)?.rows ?? []).filter(r => r.kind === 'bar'), least = limits.reduce((a, b) => a && a.pct <= b.pct ? a : b, null)
+  $('left').className = least?.level ?? ''
+  if (least) {
+    const r = document.querySelector('#face .ring').cloneNode(true)
+    r.lastElementChild.style.strokeDasharray = `${least.pct} 100`
+    $('left').replaceChildren(r, `${least.pct}%`)
+  } else $('left').replaceChildren()
+  $('quota').replaceChildren(...limits.map(r => {
+    const row = el(`lim ${r.level}`), name = document.createElement('b'), bar = el('bar'), fill = document.createElement('i')
+    name.textContent = r.label
+    fill.style.width = r.pct + '%'
+    bar.append(fill)
+    row.append(name, bar, el('pct', `剩余 ${r.pct}%`), el('num', r.when ? `${r.when} 重置` : ''))
+    return row
+  }))
 
   const rows = all.slice(0, MAX).map(s => {
     const row = el(`row ${s.kind}`)

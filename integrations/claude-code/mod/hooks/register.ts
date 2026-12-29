@@ -95,7 +95,7 @@ async function charactersDir($: EngineInterface): Promise<string> {
   return `${await dataDir($)}${sep}characters`
 }
 async function noteModel($: EngineInterface, model: string): Promise<void> {
-  if (!model) return
+  if (!model || await hooksInstalled($)) return
   const sid = await $.session.id()
   let who = await characterForModel($, model) ?? characterForUrl((await $.env.get('ANTHROPIC_BASE_URL')) ?? '') ?? ID
   if (who !== ID && !(await $.fs.exists(`${await charactersDir($)}/${who}/character.json`))) who = ID   // 这个角色没装
@@ -106,6 +106,11 @@ async function noteModel($: EngineInterface, model: string): Promise<void> {
   if (old) await dropSession($, old, sid)
   // 桌宠切到 Claude 的 App 时按它换角色（和 DeepSeek Harness、WorkBuddy 的 <宿主>-host.json 一样）
   await write($, `${ID}-host.json`, { character: who, model, ts: Date.now() / 1000 })
+}
+// 标准钩子也装着时，动作和会话卡归它（它还管桌面授权），这边只送额度，免得同一个动作演两遍
+async function hooksInstalled($: EngineInterface): Promise<boolean> {
+  const home = (await $.env.get('CLAUDE_CONFIG_DIR')) ?? `${(await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE')) ?? ''}/.claude`
+  try { return JSON.stringify(JSON.parse(await $.fs.read(`${home}/settings.json`)).hooks?.PreToolUse ?? '').includes('crosspet-hook.py') } catch { return false }
 }
 async function dropSession($: EngineInterface, who: string, sid: string): Promise<void> {
   try {
@@ -182,12 +187,14 @@ function writeCard($: EngineInterface, who: string, sid: string, card?: Record<s
 }
 // 子任务的开始和结束只记进会话卡给插件看，不改她的动作：派活时已经演过了，后台子任务做完时主对话可能早就停了
 async function noteSubagent($: EngineInterface, event: string): Promise<void> {
+  if (await hooksInstalled($)) return
   const sid = await $.session.id()
   notePhase(sid, event, Date.now() / 1000)
   await writeCard($, actors.get(sid) ?? ID, sid)
 }
 async function setState($: EngineInterface, state: State): Promise<void> {
   await write($, 'seen-claude-mod', Math.floor(Date.now() / 1000)).catch(() => {})   // 心跳：最近一次收到消息。写数字：write 会 JSON.stringify，传字符串会多一层引号（#44）
+  if (await hooksInstalled($)) return
   let sid = ''
   try { sid = await $.session.id() } catch {}
   const who = actors.get(sid) ?? ID
