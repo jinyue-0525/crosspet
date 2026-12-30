@@ -34,8 +34,7 @@
     const end = at + bar.left / rate
     return end < bar.reset - 600 ? end : null
   }
-  // 增强版 mod 只在 Claude 启动时加载：接入之前就开着的会话不报额度，数据会停在旧的那次。
-  // 数据之后她又干了半小时以上的活，或者额度重置后又用过，旧数就不能信了
+  // 一直没问到新的（断网、没登录）：数据之后她又干了半小时以上的活，或者额度重置后又用过，旧数就不能信了
   const stale = q => !!q?.bars && (q.used - q.at > 1800 || q.bars.some(b => b.reset && b.reset > q.at && q.used > b.reset))
   const day = sec => { const d = new Date(sec * 1000), t = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`
     return d.toDateString() === new Date().toDateString() ? t : `${d.getMonth() + 1}/${d.getDate()} ${t}` }

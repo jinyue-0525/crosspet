@@ -185,6 +185,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     var claudeHud: ClaudeHud?                 // Claude 会话牌（ClaudeHud.swift）
     var claudeAsk: ClaudeAsk?                 // 在桌面上点允许 / 拒绝（ClaudeAsk.swift）
     let claudeSessions = ClaudeSessions()
+    let claudeQuota = ClaudeQuotaSource()
     // 小本子（App+Notebook.swift）
     var notebookPanel: NSPanel?
     var notebookWeb: WKWebView?

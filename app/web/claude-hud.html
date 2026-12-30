@@ -68,7 +68,7 @@ function render(view, now = Date.now()) {
   const all = sorted(view.sessions), count = k => all.filter(s => s.kind === k).length
   const bars = limits(view.quota, now / 1000)
   $('quota').replaceChildren(...bars.flatMap(r => {
-    if (r.stale) return [el('div', 'stale', `额度停在 ${r.stale}，重开 Claude 会话就会更新`)]
+    if (r.stale) return [el('div', 'stale', `额度停在 ${r.stale}，暂时问不到新的`)]
     const row = el('div', `lim ${r.level}`), bar = el('div', 'bar'), fill = el('i', '')
     fill.style.width = r.pct + '%'
     bar.append(fill)

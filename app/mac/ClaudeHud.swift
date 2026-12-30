@@ -72,6 +72,7 @@ final class ClaudeHud: NSResponder, WKNavigationDelegate {
         guard !hidden, loaded, !busy, Date().timeIntervalSince(readAt) >= 1 else { return }
         busy = true
         readAt = Date()
+        app.claudeQuota.tick(app)
         source.queue.async { [weak self] in
             guard let source = self?.source else { return }
             let list = source.list(), quota = source.quota()

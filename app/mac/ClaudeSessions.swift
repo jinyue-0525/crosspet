@@ -50,8 +50,8 @@ final class ClaudeSessions {
         defaults.set(unseen, forKey: "hudUnseen")
     }
 
-    /// 5 小时、本周额度：增强版 mod 写的，没装就没有。
-    /// 另外带上 at（什么时候的数据）、used（她最后一次干活是什么时候，at 落后太多就是没人在报额度了）和 trail（最近一个多小时每次变化 { 名字: [[时刻, 剩余]] }），网页据此估什么时候用完
+    /// 5 小时、本周额度：外壳自己去问（ClaudeQuotaSource），装了增强版 mod 的会话也会写。
+    /// 另外带上 at（什么时候的数据）、used（她最后一次干活是什么时候，at 落后太多就是一直没问到）和 trail（最近一个多小时每次变化 { 名字: [[时刻, 剩余]] }），网页据此估什么时候用完
     func quota() -> [String: Any]? {
         let path = stateDir.path + "/claude-quota.json"
         guard var q = Self.object(path), let at = stateModified(at: path)?.timeIntervalSince1970 else { return nil }
@@ -117,7 +117,7 @@ final class ClaudeSessions {
         return nil
     }
 
-    private static func object(_ path: String) -> [String: Any]? {
+    static func object(_ path: String) -> [String: Any]? {
         FileManager.default.contents(atPath: path).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] }
     }
 
