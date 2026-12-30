@@ -34,8 +34,15 @@
     const end = at + bar.left / rate
     return end < bar.reset - 600 ? end : null
   }
-  /** 额度排成一行行，带上 end：什么时候用完 */
+  // 增强版 mod 只在 Claude 启动时加载：接入之前就开着的会话不报额度，数据会停在旧的那次。
+  // 数据之后她又干了半小时以上的活，或者额度重置后又用过，旧数就不能信了
+  const stale = q => !!q?.bars && (q.used - q.at > 1800 || q.bars.some(b => b.reset && b.reset > q.at && q.used > b.reset))
+  const day = sec => { const d = new Date(sec * 1000), t = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`
+    return d.toDateString() === new Date().toDateString() ? t : `${d.getMonth() + 1}/${d.getDate()} ${t}` }
+
+  /** 额度排成一行行，带上 end：什么时候用完。数据不能信时只有一行 { stale: 停在什么时候 } */
   function limits(q, now) {
+    if (stale(q)) return [{ stale: day(q.at) }]
     const rows = (QuotaBars.of(q, now)?.rows ?? []).filter(r => r.kind === 'bar')
     return rows.map(r => {
       const bar = q.bars?.find(b => b.label === r.label), end = bar ? runsOut(bar, q, now) : null

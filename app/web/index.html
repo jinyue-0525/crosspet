@@ -1854,6 +1854,7 @@ function drawPlate() {
   if (limits.length) {
     const row = node('div', 'lims')
     row.append(...limits.flatMap(r => {
+      if (r.stale) return [node('span', '', `额度停在 ${r.stale}`)]
       const bar = node('span', `bar ${r.level}`), fill = node('u', '')
       fill.style.width = r.pct + '%'
       bar.append(fill)

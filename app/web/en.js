@@ -150,6 +150,8 @@ globalThis.EN =
 "照这个速度 {0} 用完": "Runs out {0} at this pace",
 "{0} 用完": "out {0}",
 "{0} 的数据": "as of {0}",
+"额度停在 {0}": "Usage last seen {0}",
+"额度停在 {0}，重开 Claude 会话就会更新": "Usage last seen {0}. Restart Claude to refresh",
 "「{0}」塞得满满的了，整理一下或者新开一个 ›": "“{0}” is stuffed full. Compact it or start a new one ›",
 "「{0}」快装不下了，要不换个新的 ›": "“{0}” is nearly out of room. Maybe start fresh ›",
 "「{0}」的上下文快满了，整理一下或者新开一个 ›": "“{0}” is almost out of context. Compact it or start a new one ›",

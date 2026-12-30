@@ -51,7 +51,7 @@ final class ClaudeSessions {
     }
 
     /// 5 小时、本周额度：增强版 mod 写的，没装就没有。
-    /// 另外带上 at（什么时候的数据）和 trail（最近一个多小时每次变化 { 名字: [[时刻, 剩余]] }），网页据此估什么时候用完
+    /// 另外带上 at（什么时候的数据）、used（她最后一次干活是什么时候，at 落后太多就是没人在报额度了）和 trail（最近一个多小时每次变化 { 名字: [[时刻, 剩余]] }），网页据此估什么时候用完
     func quota() -> [String: Any]? {
         let path = stateDir.path + "/claude-quota.json"
         guard var q = Self.object(path), let at = stateModified(at: path)?.timeIntervalSince1970 else { return nil }
@@ -66,6 +66,7 @@ final class ClaudeSessions {
             defaults.set(trail, forKey: "quotaTrail")
         }
         q["at"] = at
+        q["used"] = stateModified(at: stateDir.path + "/claude-state.json")?.timeIntervalSince1970 ?? 0
         q["trail"] = trail
         return q
     }

@@ -38,6 +38,7 @@
   .row .num.mid { color: #b8660f; font-weight: 600; } .row .num.low { color: #c0392b; font-weight: 600; }
   .more { padding: 8px 8px 8px 24px; border-radius: 9px; font-size: 12px; color: var(--muted); }
   .warn, .old { padding: 1px 0 4px 52px; font-size: 12px; color: #b8660f; } .old { padding-top: 3px; color: var(--muted); }
+  .stale { padding: 5px 0 3px; font-size: 12px; color: var(--muted); }
   #seen { margin-left: 8px; padding: 6px 7px; border-radius: 7px; font-size: 12px; color: var(--done); } #seen.off { display: none; }
   .more.hot, #seen.hot { background: var(--hover); }
 </style>
@@ -67,13 +68,14 @@ function render(view, now = Date.now()) {
   const all = sorted(view.sessions), count = k => all.filter(s => s.kind === k).length
   const bars = limits(view.quota, now / 1000)
   $('quota').replaceChildren(...bars.flatMap(r => {
+    if (r.stale) return [el('div', 'stale', `额度停在 ${r.stale}，重开 Claude 会话就会更新`)]
     const row = el('div', `lim ${r.level}`), bar = el('div', 'bar'), fill = el('i', '')
     fill.style.width = r.pct + '%'
     bar.append(fill)
     row.append(el('b', '', r.label), bar, el('div', 'pct', r.pct + '%'), el('div', 'num', r.when ? `${r.when} 重置` : ''))
     return r.end ? [row, el('div', 'warn', `照这个速度 ${r.endText} 用完`)] : [row]
   }))
-  if (bars.length && now / 1000 - view.quota.at > 900) $('quota').append(el('div', 'old', `${QuotaBars.shortWhen(view.quota.at, now / 1000)} 的数据`))
+  if (bars.length && !bars[0].stale && now / 1000 - view.quota.at > 900) $('quota').append(el('div', 'old', `${QuotaBars.shortWhen(view.quota.at, now / 1000)} 的数据`))
 
   // 闲着的收成一行，点开再看；全都闲着时直接列
   const live = all.filter(s => s.kind !== 'idle'), idle = all.length - live.length, fold = live.length > 0 && idle > 1 && !expanded
