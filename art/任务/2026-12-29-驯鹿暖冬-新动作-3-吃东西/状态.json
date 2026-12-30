@@ -4,58 +4,119 @@
   {
    "char": "claude-antlers",
    "pose": "eat_cake",
-   "state": "待画",
-   "notes": [],
-   "checks": []
+   "state": "已导入",
+   "notes": [
+    "围巾画错了：参考图里围巾只有一头垂下来，垂在画面右侧（viewer's right，和发饰同一边）。这次必须只有这一头，画面左侧不能有垂下来的围巾"
+   ],
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 2,
+   "rejected": 1
   },
   {
    "char": "claude-antlers",
    "pose": "eat_icecream",
-   "state": "待画",
-   "notes": [],
-   "checks": []
+   "state": "已导入",
+   "notes": [
+    "围巾画错了：参考图里围巾只有一头垂下来，垂在画面右侧（viewer's right，和发饰同一边）。这次必须只有这一头，画面左侧不能有垂下来的围巾。另外舌头伸得太长太夸张：只露一点点舌尖去舔，保持大小姐的样子",
+    "v2 的嘴被冰淇淋挡住，舌尖成了贴在冰淇淋边上的小粉点，和嘴接不上。这次冰淇淋举在嘴的旁边，不挡脸；嘴完整露出来，微微张开，不画舌头（这条优先于 ACTION 里关于舔的那句）。围巾照 v2：只有一头，垂在画面右侧"
+   ],
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 3,
+   "rejected": 2
   },
   {
    "char": "claude-antlers",
    "pose": "eat_tanghulu",
-   "state": "待画",
+   "state": "已导入",
    "notes": [],
-   "checks": []
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 1
   },
   {
    "char": "claude-antlers",
    "pose": "eat_watermelon",
-   "state": "待画",
+   "state": "已导入",
    "notes": [],
-   "checks": []
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 1
   },
   {
    "char": "claude-antlers",
    "pose": "eat_noodles",
-   "state": "待画",
-   "notes": [],
-   "checks": []
+   "state": "已导入",
+   "notes": [
+    "围巾画错了：参考图里围巾只有一头垂下来，垂在画面右侧（viewer's right，和发饰同一边）。这次必须只有这一头，画面左侧不能有垂下来的围巾"
+   ],
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 3,
+   "rejected": 1
   },
   {
    "char": "claude-antlers",
    "pose": "eat_hotpot",
-   "state": "待画",
+   "state": "已导入",
    "notes": [],
-   "checks": []
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 2
   },
   {
    "char": "claude-antlers",
    "pose": "eat_macaron",
-   "state": "待画",
-   "notes": [],
-   "checks": []
+   "state": "已导入",
+   "notes": [
+    "围巾画错了：参考图里围巾只有一头垂下来，垂在画面右侧（viewer's right，和发饰同一边）。这次必须只有这一头，画面左侧不能有垂下来的围巾"
+   ],
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 3,
+   "rejected": 2
   },
   {
    "char": "claude-antlers",
    "pose": "eat_sneak",
-   "state": "待画",
+   "state": "已导入",
    "notes": [],
-   "checks": []
+   "checks": [
+    {
+     "level": "ok",
+     "msg": "机检通过"
+    }
+   ],
+   "version": 1
   }
  ]
 }

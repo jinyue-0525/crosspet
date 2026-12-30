@@ -5,6 +5,10 @@
   1. `characters/claude-antlers/idle.webp`（设计参考）
   2. `characters/claude-antlers/portrait.webp`（设计参考）
 
+## 上次退回的原因（这次一定要改掉）
+
+- 围巾画错了：参考图里围巾只有一头垂下来，垂在画面右侧（viewer's right，和发饰同一边）。这次必须只有这一头，画面左侧不能有垂下来的围巾
+
 ## 提示词
 
 ```text

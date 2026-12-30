@@ -5,6 +5,10 @@
   1. `characters/claude-antlers/idle.webp`（设计参考）
   2. `characters/claude-antlers/portrait.webp`（设计参考）
 
+## 上次退回的原因（这次一定要改掉）
+
+- 书没有手臂夹着，像浮在身侧。这次整张图里不要书（这条优先于 ACTION 里关于书的那句），其余照原来：一手举镜子，一手理头发
+
 ## 提示词
 
 ```text
